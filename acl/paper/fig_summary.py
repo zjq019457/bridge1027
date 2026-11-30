@@ -25,23 +25,17 @@ plt.rcParams.update({"font.size": 7, "font.family": "serif", "axes.linewidth": A
                      "xtick.labelsize": 6.5, "ytick.labelsize": 6.5})
 fig, ax = plt.subplots(figsize=(3.3, 2.75))
 ax.axhline(FULL, color="#333333", ls=(0, (4, 2)), lw=0.9, zorder=1)
-ax.text(460, FULL + 0.25, f"Full context (~12.5K tokens): {FULL:.2f}", fontsize=5.8, color="#333333", ha="left", va="bottom")
+# short label at the left end of the line, clear of every curve (our line is still below 46 there)
+ax.text(470, FULL + 0.25, f"Full context ({FULL:.2f})", fontsize=6, color="#333333", ha="left", va="bottom")
 for lab, ys, c, mk, ls in BASE:
     ax.plot(budgets, ys, ls=ls, marker=mk, color=c, lw=1.0, ms=3.4, mew=0, label=lab, zorder=2)
 lab, ys = OURS
 ax.plot(budgets, ys, ls="-", marker="o", color="#0072B2", lw=2.0, ms=4.6, mew=0, label=lab, zorder=4)
-# value labels; at 1,024 the label sits right of the point, between our line and the RECOMP line
-for x, y, (dx, dy, ha, va) in zip(budgets, ys, ((1.0, 0.55, "center", "bottom"), (1.06, -0.12, "left", "center"), (1.0, 0.55, "center", "bottom"))):
-    ax.text(x * dx, y + dy, f"{y:.2f}", fontsize=6, color="#0072B2", ha=ha, va=va, fontweight="bold", zorder=5)
-# gap to the full context at 2,048 tokens (one sixth of the average document)
-xa = 2048 * 1.13
-ax.annotate("", xy=(xa, ys[2]), xytext=(xa, FULL), arrowprops=dict(arrowstyle="<->", color="#0072B2", lw=0.9, shrinkA=0, shrinkB=0))
-ax.text(xa * 1.04, (ys[2] + FULL) / 2, "+2.7 F1\nwith 1/6\nof the input", fontsize=5.8, color="#0072B2", ha="left", va="center", fontweight="bold")
 ax.set_xscale("log", base=2)
 ax.set_xticks(budgets)
 ax.set_xticklabels(["512", "1,024", "2,048"])
 ax.minorticks_off()
-ax.set_xlim(440, 3300)
+ax.set_xlim(440, 2380)
 ax.set_ylim(34.2, 52.2)
 ax.set_xlabel("Token budget", fontsize=7, labelpad=1)
 ax.set_ylabel("Macro F1 (Qwen2.5-32B)", fontsize=7, labelpad=1)
