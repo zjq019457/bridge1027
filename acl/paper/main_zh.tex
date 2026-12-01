@@ -206,11 +206,20 @@ BGE-large + \spk{} & \underline{38.24} & \underline{42.28} & \underline{44.32} &
 \section{结果}
 \label{sec:results}
 
-\begin{table*}[t]
+\subsection{\spk{} 与标准打包的对比}
+\label{sec:agnostic}
+表~\ref{tab:main} 给出了每种方法、每个模型、每档预算的宏平均 F1。在排序固定时，\spk{} 在全部 48 个排序器--模型--预算组合（四种排序器、四个模型、三档预算）上都优于切块打包；各模型合并后提升 1.85--3.66 F1，每个 95\% bootstrap 区间都不包含 0（下界最低为 +0.77 F1）。这一提升在词法、稠密、混合和交叉编码排序器上都成立（附录~\ref{app:rankers}），并能与更好的排序器叠加：在 1,024 token 下，使用 BGE-small 时更好的打包带来的提升（+2.83）大于把 BGE-small 换成 BGE-large（+0.45），与换成重排序器（+2.67）相当。在相同的 BGE-small 排序器下，\spk{} 在全部 12 个模型--预算组合上也都优于结构化配对打包器（合并后高 2.30--3.63 F1），在它专为其设计的多跳任务上也是如此（附录~\ref{app:pertask}）。在 2,048 token（约为平均提示长度的六分之一）下，配合重排序器的 \spk{} 在全部四个模型上都高于完整上下文（高 1.92--2.68 F1）；在 1,024 token 下，它保留了完整上下文 98--102\% 的 F1。
+
+\subsection{与已发表系统和需要训练的压缩器的比较}
+\label{sec:external}
+配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果；若把需要训练的压缩器也算上（附录~\ref{app:trained}），它在 12 个模型--预算组合中的 10 个上最好，在其余 2 个上排第二。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，正是第~\ref{sec:diag} 节所说的浪费。Provence 和 RECOMP 是我们在全部四个模型上运行的两种需要训练的压缩器，它们分别低 2.0 和 1.8 F1。表~\ref{tab:trained} 在三个模型上补充了 EXIT 和 CPC：四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1，而 CPC 要用微调过的 7B 编码器为每个句子打分，\spk{} 则无需训练。把不重叠的句子对齐切块打包，从构造上就避免了重复，能拿回一部分提升，这与我们的诊断一致；使用相同排序器的 \spk{} 仍高 1.7 F1。细节见附录~\ref{app:compare}。
+
+\begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
 \toprule
 1,024 token & 模型 & Qwen-7B & Llama-8B & Qwen-14B & 平均 \\
 \midrule
@@ -225,29 +234,22 @@ BGE-small + \spk{} & 33M & 40.76 & 41.67 & 45.18 & 42.54 \\
 BGE-large + \spk{} & 335M & \underline{42.28} & \underline{43.98} & \underline{46.23} & \underline{44.16} \\
 Reranker + \spk{} & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{44.45} \\
 \bottomrule
-\end{tabular*}
+\end{tabular}}
 \caption{精确 1,024 token 预算下需要训练的压缩器与 \spk{} 的对比（宏平均 F1）。模型：除阅读模型外推理时运行的模型参数量（对 \spk{} 而言是排序器）。加粗：最好；下划线：第二好。}
 \label{tab:trained}
-\end{table*}
-
-\subsection{\spk{} 与标准打包的对比}
-\label{sec:agnostic}
-表~\ref{tab:main} 给出了每种方法、每个模型、每档预算的宏平均 F1。在排序固定时，\spk{} 在全部 48 个排序器--模型--预算组合（四种排序器、四个模型、三档预算）上都优于切块打包；各模型合并后提升 1.85--3.66 F1，每个 95\% bootstrap 区间都不包含 0（下界最低为 +0.77 F1）。这一提升在词法、稠密、混合和交叉编码排序器上都成立（附录~\ref{app:rankers}），并能与更好的排序器叠加：在 1,024 token 下，使用 BGE-small 时更好的打包带来的提升（+2.83）大于把 BGE-small 换成 BGE-large（+0.45），与换成重排序器（+2.67）相当。在相同的 BGE-small 排序器下，\spk{} 在全部 12 个模型--预算组合上也都优于结构化配对打包器（合并后高 2.30--3.63 F1），在它专为其设计的多跳任务上也是如此（附录~\ref{app:pertask}）。在 2,048 token（约为平均提示长度的六分之一）下，配合重排序器的 \spk{} 在全部四个模型上都高于完整上下文（高 1.92--2.68 F1）；在 1,024 token 下，它保留了完整上下文 98--102\% 的 F1。
-
-\subsection{与已发表系统和需要训练的压缩器的比较}
-\label{sec:external}
-配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果；若把需要训练的压缩器也算上（附录~\ref{app:trained}），它在 12 个模型--预算组合中的 10 个上最好，在其余 2 个上排第二。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，正是第~\ref{sec:diag} 节所说的浪费。Provence 和 RECOMP 是我们在全部四个模型上运行的两种需要训练的压缩器，它们分别低 2.0 和 1.8 F1。表~\ref{tab:trained} 在三个模型上补充了 EXIT 和 CPC：四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1，而 CPC 要用微调过的 7B 编码器为每个句子打分，\spk{} 则无需训练。把不重叠的句子对齐切块打包，从构造上就避免了重复，能拿回一部分提升，这与我们的诊断一致；使用相同排序器的 \spk{} 仍高 1.7 F1。细节见附录~\ref{app:compare}。
+\end{table}
 
 \subsection{去重是真正起作用的成分}
 \label{sec:components}
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{7pt}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-打包器（BGE 排序，1,024 token） & Qwen-7B & Llama-8B & Qwen-14B & Qwen-32B & 本步 $\Delta$ & 重复率 \\
+1,024 token & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & \shortstack{本步\\$\Delta$} & 重复率 \\
 \midrule
 切块打包 & 38.85 & 39.03 & 42.34 & 42.54 &  & 22.8 \\
 \ + 合并重叠区间 & 39.77 & 41.17 & 44.42 & 44.72 & \textbf{+1.83} & 1.2 \\
@@ -261,10 +263,10 @@ Reranker + \spk{} & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43
 MMR 重排序 + 切块打包 & 40.22 & 39.95 & 43.21 & 43.50 & +1.03 & -- \\
 跳过重叠块（不合并） & 39.53 & 40.26 & 44.24 & 43.90 & +1.29 & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{固定 BGE 排序的逐步叠加消融（1,024 token）。本步 $\Delta$：与上一行的 F1 差值（中间两行与 \spk{} 比较，对照行与切块打包比较），四个模型合并。重复率：上下文中重复部分的比例（\%）。切块打包是对表~\ref{tab:main} 基线的重新实现。}
 \label{tab:components}
-\end{table*}
+\end{table}
 
 为了找出提升来自哪个操作，我们从切块打包出发，在 BGE 排序固定的情况下每次加入一个操作（表~\ref{tab:components}）。四个模型合并后，仅合并重叠区间一步就把 F1 提高 1.83，几乎去掉了全部重复（22.8\%$\rightarrow$1.2\%），在每个模型上都是提升最大的一步，占全部 2.78 F1 提升的三分之二；按原文顺序输出、句子对齐补全和回填分别再增加 0.45、0.50 和 0.29。从完整打包器中去掉合并会损失 1.52 F1。一个只去重的对照实验跳过与已选片段重叠的切块，去掉重复但不拼接片段，拿回了合并提升的 70\%（+1.83 中的 +1.29）；而 MMR 重排序 \citep{carbonell1998mmr} 只拿回全部提升的约三分之一（+2.78 中的 +1.03）：惩罚相似的切块，并不等于不为同样的 token 付两次费。与此一致，切块打包上下文重复越多的样本获益越大，在 512 token 下重复最多的三分位中提升约 +7 F1。细节见附录~\ref{app:ablationdetails}；更多消融、五种排序器和上下文诊断见附录~\ref{app:ablation}、\ref{app:rankers} 和~\ref{app:mechanism}。
 

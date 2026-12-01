@@ -204,11 +204,20 @@ Hybrid + \spk{} & 36.74 & 40.64 & 43.60 & 36.44 & 40.98 & 42.78 & 40.44 & 44.32 
 \section{Results}
 \label{sec:results}
 
-\begin{table*}[t]
+\subsection{\spk{} versus standard packing}
+\label{sec:agnostic}
+Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings (four rankers, four models, three budgets); pooled over the models the gain is 1.85--3.66 F1, and every 95\% bootstrap interval excludes zero (the lowest lower bound is +0.77 F1). The gain holds for lexical, dense, hybrid and cross-encoder rankers (Appendix~\ref{app:rankers}) and adds to the gain from a better ranker: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67). With the same BGE-small ranker, \spk{} also outperforms the structured pair packer in all twelve model--budget settings (+2.30 to +3.63 F1 pooled), including on the multi-hop tasks it was designed for (Appendix~\ref{app:pertask}). At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 98--102\% of full-context F1.
+
+\subsection{Comparison with published systems and trained compressors}
+\label{sec:external}
+\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled, although CPC scores every sentence with a fine-tuned 7B encoder and \spk{} needs no training. Packing non-overlapping sentence-aligned chunks, which avoids duplication by construction, recovers part of the gain, as the diagnosis predicts; \spk{} with the same ranker remains 1.7 F1 higher. Appendix~\ref{app:compare} gives the details.
+
+\begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
 \toprule
 1,024 tokens & Model & Qwen-7B & Llama-8B & Qwen-14B & Avg. \\
 \midrule
@@ -223,46 +232,39 @@ BGE-small + \spk{} & 33M & 40.76 & 41.67 & 45.18 & 42.54 \\
 BGE-large + \spk{} & 335M & \underline{42.28} & \underline{43.98} & \underline{46.23} & \underline{44.16} \\
 Reranker + \spk{} & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{44.45} \\
 \bottomrule
-\end{tabular*}
+\end{tabular}}
 \caption{Trained compressors and \spk{} at an exact budget of 1,024 tokens (macro F1). Model: parameters run at inference besides the reader (for \spk{}, the ranker). Bold: best; underlined: second best.}
 \label{tab:trained}
-\end{table*}
-
-\subsection{\spk{} versus standard packing}
-\label{sec:agnostic}
-Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings (four rankers, four models, three budgets); pooled over the models the gain is 1.85--3.66 F1, and every 95\% bootstrap interval excludes zero (the lowest lower bound is +0.77 F1). The gain holds for lexical, dense, hybrid and cross-encoder rankers (Appendix~\ref{app:rankers}) and adds to the gain from a better ranker: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67). With the same BGE-small ranker, \spk{} also outperforms the structured pair packer in all twelve model--budget settings (+2.30 to +3.63 F1 pooled), including on the multi-hop tasks it was designed for (Appendix~\ref{app:pertask}). At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 98--102\% of full-context F1.
-
-\subsection{Comparison with published systems and trained compressors}
-\label{sec:external}
-\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled, although CPC scores every sentence with a fine-tuned 7B encoder and \spk{} needs no training. Packing non-overlapping sentence-aligned chunks, which avoids duplication by construction, recovers part of the gain, as the diagnosis predicts; \spk{} with the same ranker remains 1.7 F1 higher. Appendix~\ref{app:compare} gives the details.
+\end{table}
 
 \subsection{Deduplication is the active ingredient}
 \label{sec:components}
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{7pt}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-Packer (BGE ranking, 1,024 tokens) & Qwen-7B & Llama-8B & Qwen-14B & Qwen-32B & Step $\Delta$ & Dup. \\
+1,024 tokens & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & \shortstack{Step\\$\Delta$} & Dup. \\
 \midrule
 Chunk packing & 38.85 & 39.03 & 42.34 & 42.54 &  & 22.8 \\
-\ + merge overlapping ranges & 39.77 & 41.17 & 44.42 & 44.72 & \textbf{+1.83} & 1.2 \\
-\ + document-order emission & 40.52 & 41.05 & 44.75 & 45.57 & +0.45 & 1.2 \\
-\ + sentence-aligned padding (= \spk{}) & 40.76 & 41.67 & 45.18 & 46.28 & +0.50 & 1.3 \\
+\ + merge overlaps & 39.77 & 41.17 & 44.42 & 44.72 & \textbf{+1.83} & 1.2 \\
+\ + document order & 40.52 & 41.05 & 44.75 & 45.57 & +0.45 & 1.2 \\
+\ + sentence padding (= \spk{}) & 40.76 & 41.67 & 45.18 & 46.28 & +0.50 & 1.3 \\
 \midrule
-\spk{} without backfilling & 40.78 & 41.24 & 44.84 & 45.86 & $-$0.29 & 1.3 \\
-\spk{} without merging & 39.98 & 40.10 & 43.32 & 44.39 & $-$\textbf{1.52} & 19.7 \\
+\spk{} w/o backfilling & 40.78 & 41.24 & 44.84 & 45.86 & $-$0.29 & 1.3 \\
+\spk{} w/o merging & 39.98 & 40.10 & 43.32 & 44.39 & $-$\textbf{1.52} & 19.7 \\
 \midrule
 \multicolumn{7}{l}{\textit{Controls (vs.\ chunk packing)}} \\
-MMR re-ranking + chunk packing & 40.22 & 39.95 & 43.21 & 43.50 & +1.03 & -- \\
-Skip overlapping chunks (no merging) & 39.53 & 40.26 & 44.24 & 43.90 & +1.29 & -- \\
+MMR + chunk packing & 40.22 & 39.95 & 43.21 & 43.50 & +1.03 & -- \\
+Skip overlapping chunks & 39.53 & 40.26 & 44.24 & 43.90 & +1.29 & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Build-up ablation with a fixed BGE ranking (1,024 tokens). Step $\Delta$: F1 difference to the row above (middle rows: to \spk{}; controls: to chunk packing), pooled over the four models. Dup.: duplicated share of the context (\%). Chunk packing re-implements the baseline of Table~\ref{tab:main}.}
 \label{tab:components}
-\end{table*}
+\end{table}
 
 To find which operation produces the gain, we start from chunk packing and add one operation at a time with the BGE ranking fixed (Table~\ref{tab:components}). Pooled over the four models, merging overlapping ranges alone raises F1 by 1.83, removes almost all duplication (22.8\%$\rightarrow$1.2\%) and is the largest step on every model, two thirds of the full gain of 2.78 F1; document-order emission, sentence-aligned padding and backfilling add 0.45, 0.50 and 0.29. Removing merging from the full packer costs 1.52 F1. A control that only skips chunks overlapping an already selected one, removing duplicates without joining pieces, recovers 70\% of the merging gain (+1.29 of +1.83), whereas MMR re-ranking \citep{carbonell1998mmr} recovers about a third of the full gain (+1.03 of +2.78): penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendix~\ref{app:ablationdetails} gives the details, and Appendices~\ref{app:ablation}, \ref{app:rankers} and~\ref{app:mechanism} further ablations, five rankers and the context diagnostics.
 
