@@ -58,7 +58,7 @@ We evaluate \spk{} under a protocol designed to leave little room for doubt. Eve
 \item \textbf{A diagnosis of packing waste.} On LongBench, standard retrieval-style packing spends 15--30\% of the budget on duplicated text and cuts 94\% of its pieces mid-sentence; the waste is created by the packing step, so removing it helps every ranker we test (Sections~\ref{sec:diag} and~\ref{sec:agnostic}).
 \item \textbf{A plug-and-play packer.} \spk{} is a training-free packing stage that can follow any ranker: it merges overlapping ranges so that no text is paid for twice, reducing duplication to 1.1--1.5\% and raising answer coverage by 4--5 points, and it runs on one CPU core in 0.4\,s per instance, about 40$\times$ faster than LongLLMLingua (Section~\ref{sec:method} and Appendix~\ref{sec:cost}).
 \item \textbf{A controlled evaluation.} With the packer frozen on a development split, \spk{} outperforms chunk packing with the same ranker in all 48 ranker--model--budget settings (four rankers, four models from 7B to 32B parameters, three budgets), by 1.9--3.7 F1 pooled over models with every interval excluding zero. With an off-the-shelf reranker it is the best compressed method in 10 of the 12 model--budget settings, and at 1,024 tokens it is above LlamaIndex's sentence-window and auto-merging retrievers, LongLLMLingua, LLMLingua-2 and four trained compressors (Provence, RECOMP, EXIT, CPC) on every model tested (Tables~\ref{tab:main} and~\ref{tab:trained}, Appendix~\ref{app:trained}). With one sixth of the tokens it scores above the full context on all four models, cutting the per-request KV cache about sixfold, and the gains carry over to all eleven query-bearing LongBench tasks and to book-length InfiniteBench contexts (Appendices~\ref{sec:extra}, \ref{sec:infbench} and~\ref{sec:scale}).
-\item \textbf{An analysis of why it works.} A build-up ablation with a fixed ranker shows that deduplication is the active ingredient: merging alone recovers two thirds of the gain and is the largest step on every model, removing it costs 1.52 F1, and a generic redundancy-aware selector (MMR) recovers only about a third; instances with more duplication benefit more (Section~\ref{sec:components}).
+\item \textbf{An analysis of why it works.} An ablation with a fixed ranker shows that deduplication is the active ingredient: merging overlapping spans is the largest step on every model (+1.67 to +3.03 F1), removing it lowers F1 on every model, and a generic redundancy-aware selector (MMR) stays below \spk{} on every model; instances with more duplication benefit more (Section~\ref{sec:components}).
 \end{itemize}
 
 \begin{figure*}[t]
@@ -247,30 +247,27 @@ Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \text
 \small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccc}
 \toprule
-1,024 tokens & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & \shortstack{Step\\$\Delta$} & Dup. \\
+1,024 tokens & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & Dup. \\
 \midrule
-Chunk packing & 38.85 & 39.03 & 42.34 & 42.54 &  & 22.8 \\
-\ + merge overlaps & 39.77 & 41.17 & 44.42 & 44.72 & \textbf{+1.83} & 1.2 \\
-\ + document order & 40.52 & 41.05 & 44.75 & 45.57 & +0.45 & 1.2 \\
-\ + sentence padding & 40.76 & 41.67 & 45.18 & 46.28 & +0.50 & 1.3 \\
+Chunk packing & 38.85 & 39.03 & 42.34 & 42.54 & 22.8 \\
+\ + merge overlaps & 40.52 & 41.05 & 44.75 & 45.57 & 1.2 \\
+\ + sentence padding & 40.76 & 41.67 & 45.18 & 46.28 & 1.3 \\
 \midrule
-\multicolumn{7}{l}{\textit{Removing one operation from \spk{}}} \\
-\ w/o backfilling & 40.78 & 41.24 & 44.84 & 45.86 & $-$0.29 & 1.3 \\
-\ w/o merging & 39.98 & 40.10 & 43.32 & 44.39 & $-$\textbf{1.52} & 19.7 \\
+\spk{} w/o merging & 39.98 & 40.10 & 43.32 & 44.39 & 19.7 \\
 \midrule
-\multicolumn{7}{l}{\textit{Controls (vs.\ chunk packing)}} \\
-MMR re-ranking & 40.22 & 39.95 & 43.21 & 43.50 & +1.03 & 8.7 \\
-Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & +1.29 & 1.2 \\
+\multicolumn{6}{l}{\textit{Controls}} \\
+MMR re-ranking & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
+Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Build-up ablation with a fixed BGE ranking (1,024 tokens); the last build-up row is \spk{}. Step $\Delta$: F1 difference to the row above (middle rows: to \spk{}; controls: to chunk packing), pooled over the four models. Dup.: duplicated share of the context (\%). Chunk packing re-implements the baseline of Table~\ref{tab:main}.}
+\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). Merging emits the merged passages in document order; the last build-up row is \spk{}. Dup.: duplicated share of the context (\%). Chunk packing re-implements the baseline of Table~\ref{tab:main}.}
 \label{tab:components}
 \end{table}
 
-To find which operation produces the gain, we start from chunk packing and add one operation at a time with the BGE ranking fixed (Table~\ref{tab:components}). Pooled over the four models, merging overlapping ranges alone raises F1 by 1.83, removes almost all duplication (22.8\%$\rightarrow$1.2\%) and is the largest step on every model, two thirds of the full gain of 2.78 F1; document-order emission, sentence-aligned padding and backfilling add 0.45, 0.50 and 0.29. Removing merging from the full packer costs 1.52 F1. A control that only skips chunks overlapping an already selected one, removing duplicates without joining pieces, recovers 70\% of the merging gain (+1.29 of +1.83), whereas MMR re-ranking \citep{carbonell1998mmr} recovers about a third of the full gain (+1.03 of +2.78) and still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
+To find which operation produces the gain, we start from chunk packing and add the operations of \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Merging overlapping ranges, emitted in document order, is the largest step on every model: it raises F1 by 1.67 to 3.03 and removes almost all duplication (22.8\%$\rightarrow$1.2\%). Sentence-aligned padding then adds 0.24 to 0.71 F1 on every model. Conversely, removing merging from the full packer lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%. A control that only skips chunks overlapping an already selected one, removing duplicates without joining pieces, improves on chunk packing on every model but stays below merging; MMR re-ranking \citep{carbonell1998mmr} stays below \spk{} on every model and still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
 
 \subsection{Generality and cost}
 \label{sec:general}
@@ -279,7 +276,7 @@ The packer transfers unchanged beyond the main setting. Over all eleven query-be
 % =====================================================================
 \section{Discussion}
 
-\paragraph{Why does packing matter so much?} Under an exact budget, every duplicated token is a token not spent on evidence. Standard packing pads each top-ranked chunk independently, but top-ranked chunks are not independent: they cluster in the relevant passages, so their padding overlaps and a quarter of the budget is spent twice. Merging the padded ranges removes this waste and is worth about 2 F1 on its own, more than replacing BGE-small with BGE-large and about as much as adding a cross-encoder reranker (Section~\ref{sec:external}).
+\paragraph{Why does packing matter so much?} Under an exact budget, every duplicated token is a token not spent on evidence. Standard packing pads each top-ranked chunk independently, but top-ranked chunks are not independent: they cluster in the relevant passages, so their padding overlaps and a quarter of the budget is spent twice. Merging the padded ranges removes this waste and raises F1 by 1.67 to 3.03 on every model, more than replacing BGE-small with BGE-large (Tables~\ref{tab:main} and~\ref{tab:components}).
 
 \paragraph{Implications for compression research.} Most work on context compression compares rankers or learned scorers with a fixed, simple packer. Our results suggest that such comparisons should hold the packer fixed \emph{and} strong, because a better packer gives every ranker a boost of 1.9--3.7 F1.
 
@@ -643,7 +640,7 @@ Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg
 \label{app:ablation}
 \label{app:rankers}
 
-\paragraph{Merging at other budgets.} With the BGE ranking fixed, merging alone raises F1 from 36.33 to 37.96 (Qwen2.5-14B) and from 33.27 to 34.58 (Llama-3.1-8B) at 512 tokens, and from 45.29 to 46.70 and from 40.81 to 42.66 at 2,048 tokens (pooled +1.47 [0.62, 2.34] and +1.64 [0.63, 2.65]).
+\paragraph{Merging at other budgets.} With the BGE ranking fixed, merging alone raises F1 from 36.33 to 37.96 (Qwen2.5-14B) and from 33.27 to 34.58 (Llama-3.1-8B) at 512 tokens, and from 45.29 to 46.70 and from 40.81 to 42.66 at 2,048 tokens.
 
 \begin{table}[t]
 \centering
