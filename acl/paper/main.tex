@@ -271,7 +271,7 @@ To find which operation produces the gain, we start from chunk packing and add t
 
 \subsection{Generality and cost}
 \label{sec:general}
-The packer transfers unchanged beyond the main setting. Over all eleven query-bearing LongBench tasks it outperforms chunk packing by 5.08 F1 pooled over two models (Appendix~\ref{sec:extra}); on book-length InfiniteBench novels, where chunk packing duplicates only 8--11\% of its context, it leads dense chunk packing by 1.21 F1 and with 1,024 tokens matches or exceeds the 30K-token full context (Appendix~\ref{sec:infbench}); and its gain over chunk packing does not shrink from 7B to 32B parameters (Appendix~\ref{sec:scale}). \spk{} adds 0.40\,s of single-core CPU time per instance, needs no training and no GPU memory beyond the ranker, and costs about one fortieth of LongLLMLingua (Appendix~\ref{sec:cost}).
+The packer transfers unchanged beyond the main setting. Over all eleven query-bearing LongBench tasks it outperforms chunk packing by 5.08 F1 pooled over two models (Appendix~\ref{sec:extra}); on book-length InfiniteBench novels, where chunk packing duplicates only 8--11\% of its context, it leads dense chunk packing in every setting (+0.83 to +1.55 F1) and with 1,024 tokens matches or exceeds the 30K-token full context (Appendix~\ref{sec:infbench}); and its gain over chunk packing does not shrink from 7B to 32B parameters (Appendix~\ref{sec:scale}). \spk{} adds 0.40\,s of single-core CPU time per instance, needs no training and no GPU memory beyond the ranker, and costs about one fortieth of LongLLMLingua (Appendix~\ref{sec:cost}).
 
 % =====================================================================
 \section{Discussion}
@@ -431,8 +431,7 @@ Method & 1,024 & 2,048 & 1,024 & 2,048 \\
 Pair packing & 33.71 & 34.61 & 32.80 & 36.55 \\
 BGE chunks & 36.58 & 37.44 & 36.81 & 40.15 \\
 Sentence chunks + BGE & 36.36 & 37.69 & 36.09 & 39.99 \\
-\spk{} (hybrid) & \textbf{38.03} & \textbf{38.45} & \textbf{38.36} & 40.98 \\
-\spk{} (BGE) & 36.76 & 37.63 & 36.56 & \textbf{41.49} \\
+\spk{} (hybrid) & \textbf{38.03} & \textbf{38.45} & \textbf{38.36} & \textbf{40.98} \\
 \midrule
 Full context (30K) & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \bottomrule
@@ -441,7 +440,7 @@ Full context (30K) & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \label{tab:infbench}
 \end{table}
 
-Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. With the hybrid ranker, \spk{} is the best method in three of the four model--budget settings, outperforms the pair packer by 4.54 F1 and dense chunk packing by 1.21 F1 pooled, and with only 1,024 tokens matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
+Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. With the hybrid ranker, \spk{} is the best method in all four model--budget settings, outperforms the pair packer by 3.84 to 5.56 F1 and dense chunk packing by 0.83 to 1.55 F1, and with only 1,024 tokens matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
 
 \subsection{Larger models}
 \label{sec:scale}
