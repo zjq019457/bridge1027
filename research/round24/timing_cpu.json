@@ -1,0 +1,31 @@
+{
+ "pinned": "core 2",
+ "DedupPack | 100 (timing2 subset)": {
+  "n": 100,
+  "mean_s": 0.268,
+  "median_s": 0.264,
+  "p90_s": 0.329,
+  "max_s": 0.441
+ },
+ "DedupPack | 1150 (all test)": {
+  "n": 1150,
+  "mean_s": 0.258,
+  "median_s": 0.248,
+  "p90_s": 0.339,
+  "max_s": 0.606
+ },
+ "Chunk packing | 100 (timing2 subset)": {
+  "n": 100,
+  "mean_s": 0.166,
+  "median_s": 0.16,
+  "p90_s": 0.212,
+  "max_s": 0.29
+ },
+ "Chunk packing | 1150 (all test)": {
+  "n": 1150,
+  "mean_s": 0.185,
+  "median_s": 0.178,
+  "p90_s": 0.25,
+  "max_s": 1.172
+ }
+}
