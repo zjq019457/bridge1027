@@ -1,20 +1,21 @@
 \begin{thebibliography}{42}
 \providecommand{\natexlab}[1]{#1}
 
-\bibitem[{Bai et~al.(2023)Bai, Lv, Zhang, Lyu, Tang, Huang, Du, Liu, Zeng, Hou,
+\bibitem[{Bai et~al.(2024)Bai, Lv, Zhang, Lyu, Tang, Huang, Du, Liu, Zeng, Hou,
   Dong, Tang, and Li}]{bai2023longbench}
 Yushi Bai, Xin Lv, Jiajie Zhang, Hongchang Lyu, Jiankai Tang, Zhidian Huang,
   Zhengxiao Du, Xiao Liu, Aohan Zeng, Lei Hou, Yuxiao Dong, Jie Tang, and
-  Juanzi Li. 2023.
-\newblock Longbench: A bilingual, multitask benchmark for long context
+  Juanzi Li. 2024.
+\newblock {LongBench}: A bilingual, multitask benchmark for long context
   understanding.
-\newblock \emph{arXiv preprint arXiv:2308.14508}.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 3119--3137.
 
 \bibitem[{Bala(2026)}]{bala2026recall}
 Ananto~Nayan Bala. 2026.
 \newblock Recall is not enough: A reader-context diagnostic for
   budget-constrained retrieval-augmented generation.
-\newblock arXiv:2607.00725.
+\newblock \emph{arXiv preprint arXiv:2607.00725}.
 
 \bibitem[{Carbonell and Goldstein(1998)}]{carbonell1998mmr}
 Jaime Carbonell and Jade Goldstein. 1998.
@@ -54,9 +55,9 @@ Bradley Efron and Robert~J. Tibshirani. 1993.
 \newblock Chapman and Hall/CRC.
 
 \bibitem[{Eibich et~al.(2024)Eibich, Nagpal, and Fred-Ojala}]{eibich2024aragog}
-Mato{\v{s}} Eibich, Shivay Nagpal, and Alexander Fred-Ojala. 2024.
+Matou{\v{s}} Eibich, Shivay Nagpal, and Alexander Fred-Ojala. 2024.
 \newblock {ARAGOG}: Advanced {RAG} output grading.
-\newblock arXiv:2404.01037.
+\newblock \emph{arXiv preprint arXiv:2404.01037}.
 
 \bibitem[{Grattafiori et~al.(2024)}]{grattafiori2024llama3}
 Aaron Grattafiori et~al. 2024.
@@ -87,21 +88,21 @@ Gautier Izacard and Edouard Grave. 2021.
 \newblock In \emph{Proceedings of the 16th Conference of the European Chapter
   of the Association for Computational Linguistics}, pages 874--880.
 
-\bibitem[{Jiang et~al.(2023)Jiang, Wu, Luo, Li, Lin, Yang, and
-  Qiu}]{jiang2023llmlingua}
-Huiqiang Jiang, Qianhui Wu, Chin-Yew Luo, Dongsheng Li, Chin-Yew Lin, Yuqing
-  Yang, and Lili Qiu. 2023.
-\newblock Llmlingua: Compressing prompts for accelerated inference of large
+\bibitem[{Jiang et~al.(2023)Jiang, Wu, Lin, Yang, and Qiu}]{jiang2023llmlingua}
+Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, and Lili Qiu. 2023.
+\newblock {LLMLingua}: Compressing prompts for accelerated inference of large
   language models.
-\newblock \emph{arXiv preprint arXiv:2310.05736}.
+\newblock In \emph{Proceedings of the 2023 Conference on Empirical Methods in
+  Natural Language Processing}, pages 13358--13376.
 
 \bibitem[{Jiang et~al.(2024)Jiang, Wu, Luo, Li, Lin, Yang, and
   Qiu}]{jiang2024longllmlingua}
-Huiqiang Jiang, Qianhui Wu, Chin-Yew Luo, Dongsheng Li, Chin-Yew Lin, Yuqing
+Huiqiang Jiang, Qianhui Wu, Xufang Luo, Dongsheng Li, Chin-Yew Lin, Yuqing
   Yang, and Lili Qiu. 2024.
-\newblock Longllmlingua: Accelerating and enhancing llms in long context
+\newblock {LongLLMLingua}: Accelerating and enhancing {LLMs} in long context
   scenarios via prompt compression.
-\newblock \emph{arXiv preprint arXiv:2310.06839}.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 1658--1677.
 
 \bibitem[{Karpukhin et~al.(2020)Karpukhin, Oguz, Min, Lewis, Wu, Edunov, Chen,
   and Yih}]{karpukhin2020dense}
@@ -133,17 +134,18 @@ Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
 \newblock In \emph{Advances in Neural Information Processing Systems},
   volume~33, pages 9459--9474.
 
-\bibitem[{Li et~al.(2023)Li, Dong, Lin, and Guerin}]{li2023selectivecontext}
-Yucheng Li, Bo~Dong, Chenghua Lin, and Frank Guerin. 2023.
-\newblock Selective context: Efficient context selection for large language
+\bibitem[{Li et~al.(2023)Li, Dong, Guerin, and Lin}]{li2023selectivecontext}
+Yucheng Li, Bo~Dong, Frank Guerin, and Chenghua Lin. 2023.
+\newblock Compressing context to enhance inference efficiency of large language
   models.
-\newblock \emph{arXiv preprint arXiv:2304.12102}.
+\newblock In \emph{Proceedings of the 2023 Conference on Empirical Methods in
+  Natural Language Processing}, pages 6342--6353.
 
 \bibitem[{Li et~al.(2024)Li, Huang, Yang, Venkitesh, Locatelli, Ye, Cai, Lewis,
   and Chen}]{li2024snapkv}
 Yucheng Li, Ying Huang, Bowen Yang, Bharat Venkitesh, Andrea Locatelli, Hanchen
   Ye, Tianle Cai, Patrick Lewis, and Deming Chen. 2024.
-\newblock Snapkv: Llm knows what you are looking for before generation.
+\newblock {SnapKV}: {LLM} knows what you are looking for before generation.
 \newblock \emph{arXiv preprint arXiv:2404.14469}.
 
 \bibitem[{Lim et~al.(2025)Lim, Li, Kim, Ji, Kim, Choi, Lim, Park, and
@@ -152,7 +154,7 @@ Woosang Lim, Zekun Li, Gyuwan Kim, Sungyoung Ji, HyeonJung Kim, Kyuri Choi,
   Jin~Hyuk Lim, Kyungpyo Park, and William~Yang Wang. 2025.
 \newblock {MacRAG}: Compress, slice, and scale-up for multi-scale adaptive
   context {RAG}.
-\newblock arXiv:2505.06569.
+\newblock \emph{arXiv preprint arXiv:2505.06569}.
 
 \bibitem[{Liskavets et~al.(2025)Liskavets, Ushakov, Roy, Klibanov, Etemad, and
   Luke}]{liskavets2025cpc}
@@ -180,14 +182,14 @@ Nelson~F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua,
   Chen, and Hu}]{liu2024kivi}
 Zirui Liu, Jiayi Yuan, Hongye Jin, Shaochen Zhong, Zhaozhuo Xu, Vladimir
   Braverman, Beidi Chen, and Xia Hu. 2024{\natexlab{b}}.
-\newblock Kivi: A tuning-free asymmetric 2bit quantization for kv cache.
+\newblock {KIVI}: A tuning-free asymmetric 2bit quantization for {KV} cache.
 \newblock \emph{arXiv preprint arXiv:2402.02750}.
 
 \bibitem[{Nainwani and Baban(2025)}]{nainwani2025search}
 Harshit Nainwani and Hediyeh Baban. 2025.
 \newblock Search is not retrieval: Decoupling semantic matching from contextual
   assembly in {RAG}.
-\newblock arXiv:2511.04939.
+\newblock \emph{arXiv preprint arXiv:2511.04939}.
 
 \bibitem[{Pan et~al.(2024)Pan, Wu, Jiang, Xia, Luo, Zhang, Lin, R{\"u}hle,
   Yang, Lin, Zhao, Qiu, and Zhang}]{pan2024llmlingua2}
@@ -208,11 +210,11 @@ Zhuoshi Pan, Qianhui Wu, Huiqiang Jiang, Menglin Xia, Xufang Luo, Jue Zhang,
 Mudit Rastogi. 2026.
 \newblock Query-adaptive semantic chunking for retrieval-augmented generation:
   A dynamic strategy with contextual window expansion.
-\newblock arXiv:2605.22834.
+\newblock \emph{arXiv preprint arXiv:2605.22834}.
 
 \bibitem[{Robertson and Zaragoza(2009)}]{robertson2009probabilistic}
 Stephen Robertson and Hugo Zaragoza. 2009.
-\newblock The probabilistic relevance framework: Bm25 and beyond.
+\newblock The probabilistic relevance framework: {BM25} and beyond.
 \newblock \emph{Foundations and Trends in Information Retrieval},
   3(4):333--389.
 
@@ -220,13 +222,13 @@ Stephen Robertson and Hugo Zaragoza. 2009.
 Sietse Schelpe. 2026.
 \newblock Byte-exact deduplication in retrieval-augmented generation: A
   three-regime empirical analysis across public benchmarks.
-\newblock arXiv:2605.09611.
+\newblock \emph{arXiv preprint arXiv:2605.09611}.
 
 \bibitem[{Sundar and Morabia(2026)}]{sundar2026overlap}
 Nataraj~Agaram Sundar and Tejas Morabia. 2026.
 \newblock Self-conditioned positional {HNSW} for overlap-aware retrieval in
   chunked-document {RAG} systems: Method and industrial evidence-quality audit.
-\newblock arXiv:2606.01542.
+\newblock \emph{arXiv preprint arXiv:2606.01542}.
 
 \bibitem[{Trivedi et~al.(2022)Trivedi, Balasubramanian, Khot, and
   Sabharwal}]{trivedi2022musique}
@@ -256,7 +258,7 @@ Guangxuan Xiao, Yuandong Tian, Beidi Chen, Song Han, and Mike Lewis.
   Muennighoff}]{xiao2023cpack}
 Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff.
   2023{\natexlab{b}}.
-\newblock C-pack: Packaged resources to advance general {C}hinese embedding.
+\newblock {C-Pack}: Packaged resources to advance general {C}hinese embedding.
 \newblock \emph{arXiv preprint arXiv:2309.07597}.
 
 \bibitem[{Xiong et~al.(2021)Xiong, Li, Iyer, Du, Lewis, Wang, Mehdad, Yih,
@@ -271,7 +273,7 @@ Wenhan Xiong, Xiang~Lorraine Li, Srinivasan Iyer, Jingfei Du, Patrick Lewis,
 
 \bibitem[{Xu et~al.(2024)Xu, Shi, and Choi}]{xu2023recomp}
 Fangyuan Xu, Weijia Shi, and Eunsol Choi. 2024.
-\newblock Recomp: Improving retrieval-augmented lms with compression and
+\newblock {RECOMP}: Improving retrieval-augmented {LMs} with compression and
   selective augmentation.
 \newblock In \emph{Proceedings of the International Conference on Learning
   Representations}.
@@ -299,15 +301,15 @@ Xinrong Zhang, Yingfa Chen, Shengding Hu, Zihang Xu, Junhao Chen, Moo~Khai Hao,
 \newblock $\infty${Bench}: Extending long context evaluation beyond 100{K}
   tokens.
 \newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association
-  for Computational Linguistics (Volume 1: Long Papers)}.
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 15262--15277.
 
 \bibitem[{Zhang et~al.(2023)Zhang, Sheng, Zhou, Chen, Zheng, Cai, Song, Tian,
   Re, Barrett, Wang, and Chen}]{zhang2023h2o}
 Zhenyu Zhang, Ying Sheng, Tianyi Zhou, Tianlong Chen, Lianmin Zheng, Ruisi Cai,
   Zhao Song, Yuandong Tian, Christopher Re, Clark Barrett, Zhangyang Wang, and
   Beidi Chen. 2023.
-\newblock H2o: Heavy-hitter oracle for efficient generative inference of large
-  language models.
+\newblock {H2O}: Heavy-hitter oracle for efficient generative inference of
+  large language models.
 \newblock \emph{arXiv preprint arXiv:2306.14048}.
 
 \end{thebibliography}
