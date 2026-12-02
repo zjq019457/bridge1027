@@ -110,46 +110,6 @@ $B$ & Packer & Dup.\,$\downarrow$ & Sent.\,end\,$\uparrow$ & Tokens & Ans.\,cov.
 \label{tab:diag}
 \end{table}
 
-We measure three kinds of waste in the contexts produced by standard packers on the LongBench test set (Section~\ref{sec:setup}), before any model reads them (Table~\ref{tab:diag}).
-
-\paragraph{Duplication.} We count a packed word as duplicated if the 8-word sequence it starts already appeared earlier in the same packed context. Dense chunk packing duplicates 14.7\%, 22.8\% and 29.1\% of its text at 512, 1,024 and 2,048 tokens. The cause is structural: the top-ranked candidate spans for a question are rarely spread evenly over the document; they cluster in the passages that are actually relevant, and adjacent spans overlap by construction (64-token spans with stride 32). Padding each span by $\pm$32 tokens then makes neighbouring windows overlap almost completely. The larger the budget, the more neighbours are admitted, and the larger the duplicated share. A structured pair packer that penalises redundancy at selection time reduces duplication but does not remove it (3--7\%), because overlap is created by the padding, not by the selection.
-
-\paragraph{Broken sentences.} Only about 6\% of the pieces produced by fixed-window packing end with sentence punctuation; the remaining 94\% stop mid-sentence, often inside the phrase that answers the question.
-
-\paragraph{Unused budget.} Greedy admission that stops or skips on long units leaves part of the budget unfilled: on average 39 of 1,024 tokens for chunk packing and 104 for pair packing.
-
-\paragraph{Consequence.} The three effects combine into lower answer coverage: at every budget, the gold answer is less often present in the packed context than it could be. The packer we describe next removes all three: with the same BGE ranking, duplication drops to 1.1--1.5\%, about two thirds of pieces end on a sentence boundary, 98--99\% of the budget is used, and answer coverage rises by 3.9--4.7 points over dense chunk packing with the same budget.
-
-% =====================================================================
-\section{Method}
-\label{sec:method}
-
-\subsection{Problem Setting}
-Given a question $q$ and a long context $C$, we construct $\hat C$ with $|\hat C|_{\tau}\le B$, where $|\cdot|_{\tau}$ counts tokens with the tokenizer $\tau$ of the downstream model. A fixed prompt wrapper keeps the task instruction and question unchanged; only the context slot is replaced by $\hat C$. Because the budget is defined in downstream tokens, every method is held to exactly the same constraint for each model.
-
-\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. Standard packing renders each selected chunk separately and is charged $\sum_{s\in S}|I(s)|_\tau$, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and is charged $|\bigcup_{s\in S} I(s)|_\tau$. Choosing $S$ to maximise the covered evidence subject to $|\bigcup_{s\in S} I(s)|_\tau\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, which is why its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the share of the budget lost to the per-chunk cost is the duplication rate of Section~\ref{sec:diag}.
-
-\subsection{Candidate Spans}
-The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. All span-based methods in our comparison use the same candidate spans.
-
-\subsection{Rankers}
-\spk{} accepts any function that scores spans against $q$. We use five off-the-shelf rankers: a \emph{lexical} ranker (BM25 and TF-IDF), two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} of the lexical and BGE-small scores, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}). The top 60 spans form the priority list $P$, and the packer is the same for every ranker.
-
-\subsection{The Packer}
-\spk{} changes two operations of standard chunk packing: how the padded ranges of the selected spans are combined, and where the padding stops.
-
-\paragraph{Deduplication by merging (core).} Top-ranked spans cluster in the relevant passages, and their padded ranges overlap (Section~\ref{sec:diag}). \spk{} keeps the selection as a set of token ranges, sorts them by page and position, and merges every pair that overlaps or touches into one range; the merged passages are emitted verbatim in this document order, separated by blank lines. Overlapping evidence is therefore rendered, and paid for, once, and a span adjacent to already selected evidence costs only the tokens it adds.
-
-\paragraph{Sentence-aligned padding.} As in standard packing, each span is padded with context, by at most $r=32$ regex tokens per side and within its page. Instead of a fixed window, \spk{} stops the padding at the nearest sentence terminator (\texttt{.}, \texttt{?}, \texttt{!}) within that radius, so padded ranges are never longer than the fixed window and usually end on a sentence boundary.
-
-\paragraph{Admission.} As in standard chunk packing, spans are considered in priority order and admitted while the rendered context fits the budget; a span that does not fit is skipped. The only difference is that \spk{} counts the tokens of the merged context under $\tau$, so a span adjacent to selected evidence is charged only for what it adds, and short spans further down the list can use the remaining budget. Algorithm~\ref{alg:sp} (Appendix~\ref{app:impl}) gives the procedure.
-
-\paragraph{Development protocol.}
-All packer choices---sentence rather than fixed repair, $r$, the list length, merging, backfilling and emission order---were made on a development split of 584 instances: the HotpotQA and 2WikiMultihopQA portions of LongBench-E \citep{bai2023longbench} after removing every question that also appears in the LongBench test set. The development experiments used a 4-bit Qwen2.5-7B model on a separate GPU. The packer was then frozen and the test set was run once with every ranker, model and budget reported here; no test result was used to change the packer.
-
-% =====================================================================
-\section{Experimental Setup}
-\label{sec:setup}
 \begin{table*}[t]
 \centering
 \small
@@ -192,6 +152,48 @@ Hybrid + \spk{} & 36.74 & 40.64 & 43.60 & 36.44 & 40.98 & 42.78 & 40.44 & 44.32 
 \caption{Complete results grid: macro F1 on the 1,150 LongBench QA instances for every method, model and exact budget. The full-context reference reads up to 30K tokens and does not depend on the budget. $^\ddagger$Qwen2.5-32B uses the official AWQ 4-bit release (Appendix~\ref{sec:scale}). The two indented rows apply LangChain's document transformers to the BGE-small chunks. Bold: best compressed result in each column; underlined: second best. \spk{} is a packer and can follow any ranker: each \spk{} row pairs the same packer, fixed on the development split before testing, with the ranker of the corresponding chunk-packing row. Per-task scores are in Appendix~\ref{app:pertask}. Trained compressors are compared in Table~\ref{tab:trained} (1,024 tokens) and Appendix~\ref{app:trained} (every budget). }
 \label{tab:main}
 \end{table*}
+
+We measure three kinds of waste in the contexts produced by standard packers on the LongBench test set (Section~\ref{sec:setup}), before any model reads them (Table~\ref{tab:diag}).
+
+\paragraph{Duplication.} We count a packed word as duplicated if the 8-word sequence it starts already appeared earlier in the same packed context. Dense chunk packing duplicates 14.7\%, 22.8\% and 29.1\% of its text at 512, 1,024 and 2,048 tokens. The cause is structural: the top-ranked candidate spans for a question are rarely spread evenly over the document; they cluster in the passages that are actually relevant, and adjacent spans overlap by construction (64-token spans with stride 32). Padding each span by $\pm$32 tokens then makes neighbouring windows overlap almost completely. The larger the budget, the more neighbours are admitted, and the larger the duplicated share. A structured pair packer that penalises redundancy at selection time reduces duplication but does not remove it (3--7\%), because overlap is created by the padding, not by the selection.
+
+\paragraph{Broken sentences.} Only about 6\% of the pieces produced by fixed-window packing end with sentence punctuation; the remaining 94\% stop mid-sentence, often inside the phrase that answers the question.
+
+\paragraph{Unused budget.} Greedy admission that stops or skips on long units leaves part of the budget unfilled: on average 39 of 1,024 tokens for chunk packing and 104 for pair packing.
+
+\paragraph{Consequence.} The three effects combine into lower answer coverage: at every budget, the gold answer is less often present in the packed context than it could be. The packer we describe next removes all three: with the same BGE ranking, duplication drops to 1.1--1.5\%, about two thirds of pieces end on a sentence boundary, 98--99\% of the budget is used, and answer coverage rises by 3.9--4.7 points over dense chunk packing with the same budget.
+
+% =====================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{Problem Setting}
+Given a question $q$ and a long context $C$, we construct $\hat C$ with $|\hat C|_{\tau}\le B$, where $|\cdot|_{\tau}$ counts tokens with the tokenizer $\tau$ of the downstream model. A fixed prompt wrapper keeps the task instruction and question unchanged; only the context slot is replaced by $\hat C$. Because the budget is defined in downstream tokens, every method is held to exactly the same constraint for each model.
+
+\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. Standard packing renders each selected chunk separately and is charged $\sum_{s\in S}|I(s)|_\tau$, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and is charged $|\bigcup_{s\in S} I(s)|_\tau$. Choosing $S$ to maximise the covered evidence subject to $|\bigcup_{s\in S} I(s)|_\tau\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, which is why its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the share of the budget lost to the per-chunk cost is the duplication rate of Section~\ref{sec:diag}.
+
+\subsection{Candidate Spans}
+The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. All span-based methods in our comparison use the same candidate spans.
+
+\subsection{Rankers}
+\spk{} accepts any function that scores spans against $q$. We use five off-the-shelf rankers: a \emph{lexical} ranker (BM25 and TF-IDF), two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} of the lexical and BGE-small scores, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}). The top 60 spans form the priority list $P$, and the packer is the same for every ranker.
+
+\subsection{The Packer}
+\spk{} changes how standard chunk packing combines and orders the padded ranges of the selected spans, and where the padding stops.
+
+\paragraph{Deduplication by merging (core).} Top-ranked spans cluster in the relevant passages, and their padded ranges overlap (Section~\ref{sec:diag}). \spk{} keeps the selection as a set of token ranges, sorts them by page and position, and merges every pair that overlaps or touches into one range; the merged passages are emitted verbatim in this document order, separated by blank lines. Overlapping evidence is therefore rendered, and paid for, once, and a span adjacent to already selected evidence costs only the tokens it adds.
+
+\paragraph{Sentence-aligned padding.} As in standard packing, each span is padded with context, by at most $r=32$ regex tokens per side and within its page. Instead of a fixed window, \spk{} stops the padding at the nearest sentence terminator (\texttt{.}, \texttt{?}, \texttt{!}) within that radius, so padded ranges are never longer than the fixed window and usually end on a sentence boundary.
+
+\paragraph{Admission.} As in standard chunk packing, spans are considered in priority order and admitted while the rendered context fits the budget; a span that does not fit is skipped. The only difference is that \spk{} counts the tokens of the merged context under $\tau$, so a span adjacent to selected evidence is charged only for what it adds, and short spans further down the list can use the remaining budget. Algorithm~\ref{alg:sp} (Appendix~\ref{app:impl}) gives the procedure.
+
+\paragraph{Development protocol.}
+All packer choices---sentence rather than fixed repair, $r$, the list length, merging, backfilling and emission order---were made on a development split of 584 instances: the HotpotQA and 2WikiMultihopQA portions of LongBench-E \citep{bai2023longbench} after removing every question that also appears in the LongBench test set. The development experiments used a 4-bit Qwen2.5-7B model on a separate GPU. The packer was then frozen and the test set was run once with every ranker, model and budget reported here; no test result was used to change the packer.
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
 
 \paragraph{Data and metric.} The six English single- and multi-document QA tasks of LongBench \citep{bai2023longbench} (Qasper \citep{dasigi2021qasper}, MultiFieldQA-en, HotpotQA \citep{yang2018hotpotqa}, 2WikiMultihopQA \citep{ho2020constructing}, MuSiQue \citep{trivedi2022musique} and NarrativeQA \citep{kocisky2018narrativeqa}; 1,150 instances), scored with LongBench's F1 and macro-averaged over tasks; ``MH'' averages the three multi-hop tasks.
 
@@ -259,16 +261,17 @@ Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 \multicolumn{6}{l}{\textit{\spk{} with one operation removed}} \\
 \ w/o merging & 39.98 & 40.10 & 43.32 & 44.39 & 19.7 \\
 \ w/o sentence padding & 40.52 & 41.05 & 44.75 & 45.57 & 1.2 \\
+\ w/o document order & 39.96 & 41.01 & 45.18 & 45.31 & 1.3 \\
 \midrule
-\spk{} & \textbf{40.76} & \textbf{41.67} & \textbf{45.18} & \textbf{46.28} & 1.3 \\
+\spk{} & 40.76 & 41.67 & 45.18 & 46.28 & 1.3 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. All rows admit spans under the exact budget and skip those that do not fit. Dup.: duplicated share of the context (\%). Chunk packing re-implements the baseline of Table~\ref{tab:main}. Bold: best.}
+\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. All rows admit spans under the exact budget and skip those that do not fit. Dup.: duplicated share of the context (\%). Chunk packing re-implements the baseline of Table~\ref{tab:main}.}
 \label{tab:components}
 \end{table}
 
-To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71. Even without sentence-aligned padding, \spk{} outperforms chunk packing on every model, by 1.67 to 3.03 F1, and removes almost all duplication (22.8\%$\rightarrow$1.2\%). Two redundancy-aware variants of chunk packing improve on it but stay below \spk{} on every model: skipping chunks that overlap an already selected one, which removes duplicates without joining pieces, and MMR re-ranking \citep{carbonell1998mmr}, which still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
+To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71 on every model, and emitting the merged passages in rank order rather than document order lowers it by 0.66 to 0.97 on three models and leaves it unchanged on Qwen2.5-14B. Even without sentence-aligned padding, \spk{} outperforms chunk packing on every model, by 1.67 to 3.03 F1, and removes almost all duplication (22.8\%$\rightarrow$1.2\%). Two redundancy-aware variants of chunk packing improve on it but stay below \spk{} on every model: skipping chunks that overlap an already selected one, which removes duplicates without joining pieces, and MMR re-ranking \citep{carbonell1998mmr}, which still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
 
 \subsection{Generality and cost}
 \label{sec:general}
