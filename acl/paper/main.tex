@@ -213,7 +213,7 @@ Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the
 
 \subsection{Comparison with published systems and trained compressors}
 \label{sec:external}
-\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled, although CPC scores every sentence with a fine-tuned 7B encoder and \spk{} needs no training. Packing non-overlapping sentence-aligned chunks, which avoids duplication by construction, recovers part of the gain, as the diagnosis predicts; \spk{} with the same ranker remains 1.7 F1 higher.
+\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. LangChain's two document transformers, which reorder the chunks or drop near-duplicate ones, change chunk packing by at most 0.86 F1 at 1,024 tokens, and \spk{} with the same BGE-small ranker is 1.55 to 3.94 F1 above both on every model. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled, although CPC scores every sentence with a fine-tuned 7B encoder and \spk{} needs no training. Packing non-overlapping sentence-aligned chunks, which avoids duplication by construction, recovers part of the gain, as the diagnosis predicts; \spk{} with the same ranker remains 1.7 F1 higher.
 
 \begin{table}[t]
 \centering
@@ -250,9 +250,9 @@ Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \text
 1,024 tokens & Qwen2.5-7B & Llama-3.1-8B & Qwen2.5-14B & Qwen2.5-32B & Dup.\ (\%) \\
 \midrule
 \multicolumn{6}{l}{\textit{Baseline and controls}} \\
-Chunk packing & 38.85 & 39.03 & 42.34 & 42.54 & 22.8 \\
-MMR re-ranking & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
-Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
+Chunk packing & 38.85 ($-$1.91) & 39.03 ($-$2.64) & 42.34 ($-$2.84) & 42.54 ($-$3.74) & 22.8 \\
+MMR re-ranking & 40.22 ($-$0.54) & 39.95 ($-$1.72) & 43.21 ($-$1.97) & 43.50 ($-$2.78) & 8.7 \\
+Skip overlaps & 39.53 ($-$1.23) & 40.26 ($-$1.41) & 44.24 ($-$0.94) & 43.90 ($-$2.38) & 1.2 \\
 \midrule
 \multicolumn{6}{l}{\textit{\spk{} with one operation removed}} \\
 \ w/o sentence padding & 40.52 ($-$0.24) & 41.05 ($-$0.62) & 44.75 ($-$0.43) & 45.57 ($-$0.71) & 1.2 \\
