@@ -79,7 +79,7 @@ Taeho Hwang, Sukmin Cho, Soyeong Jeong, Hoyun Song, SeungYoon Han, and Jong~C.
 \newblock {EXIT}: Context-aware extractive compression for enhancing
   retrieval-augmented generation.
 \newblock In \emph{Findings of the Association for Computational Linguistics:
-  ACL 2025}.
+  ACL 2025}, pages 4895--4924.
 
 \bibitem[{Izacard and Grave(2021)}]{izacard2021leveraging}
 Gautier Izacard and Edouard Grave. 2021.
@@ -126,11 +126,12 @@ Tom{\'a}{\v{s}} Ko{\v{c}}isk{\'y}, Jonathan Schwarz, Phil Blunsom, Chris Dyer,
   6:317--328.
 
 \bibitem[{Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
-  Kuttler, Lewis, Yih, Rocktaschel, Riedel, and Kiela}]{lewis2020retrieval}
+  K{\"u}ttler, Lewis, Yih, Rockt{\"a}schel, Riedel, and
+  Kiela}]{lewis2020retrieval}
 Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
-  Karpukhin, Naman Goyal, Heinrich Kuttler, Mike Lewis, Wen-tau Yih, Tim
-  Rocktaschel, Sebastian Riedel, and Douwe Kiela. 2020.
-\newblock Retrieval-augmented generation for knowledge-intensive nlp tasks.
+  Karpukhin, Naman Goyal, Heinrich K{\"u}ttler, Mike Lewis, Wen-tau Yih, Tim
+  Rockt{\"a}schel, Sebastian Riedel, and Douwe Kiela. 2020.
+\newblock Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
 \newblock In \emph{Advances in Neural Information Processing Systems},
   volume~33, pages 9459--9474.
 
@@ -143,10 +144,11 @@ Yucheng Li, Bo~Dong, Frank Guerin, and Chenghua Lin. 2023.
 
 \bibitem[{Li et~al.(2024)Li, Huang, Yang, Venkitesh, Locatelli, Ye, Cai, Lewis,
   and Chen}]{li2024snapkv}
-Yucheng Li, Ying Huang, Bowen Yang, Bharat Venkitesh, Andrea Locatelli, Hanchen
-  Ye, Tianle Cai, Patrick Lewis, and Deming Chen. 2024.
+Yuhong Li, Yingbing Huang, Bowen Yang, Bharat Venkitesh, Acyr Locatelli,
+  Hanchen Ye, Tianle Cai, Patrick Lewis, and Deming Chen. 2024.
 \newblock {SnapKV}: {LLM} knows what you are looking for before generation.
-\newblock \emph{arXiv preprint arXiv:2404.14469}.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~37, pages 22947--22970.
 
 \bibitem[{Lim et~al.(2025)Lim, Li, Kim, Ji, Kim, Choi, Lim, Park, and
   Wang}]{lim2025macrag}
@@ -183,7 +185,8 @@ Nelson~F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua,
 Zirui Liu, Jiayi Yuan, Hongye Jin, Shaochen Zhong, Zhaozhuo Xu, Vladimir
   Braverman, Beidi Chen, and Xia Hu. 2024{\natexlab{b}}.
 \newblock {KIVI}: A tuning-free asymmetric 2bit quantization for {KV} cache.
-\newblock \emph{arXiv preprint arXiv:2402.02750}.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning}.
 
 \bibitem[{Nainwani and Baban(2025)}]{nainwani2025search}
 Harshit Nainwani and Hediyeh Baban. 2025.
@@ -245,21 +248,23 @@ Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal.
 \newblock Interleaving retrieval with chain-of-thought reasoning for
   knowledge-intensive multi-step questions.
 \newblock In \emph{Proceedings of the 61st Annual Meeting of the Association
-  for Computational Linguistics}, pages 10014--10037.
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 10014--10037.
 
-\bibitem[{Xiao et~al.(2023{\natexlab{a}})Xiao, Tian, Chen, Han, and
+\bibitem[{Xiao et~al.(2024{\natexlab{a}})Xiao, Tian, Chen, Han, and
   Lewis}]{xiao2023streamingllm}
 Guangxuan Xiao, Yuandong Tian, Beidi Chen, Song Han, and Mike Lewis.
-  2023{\natexlab{a}}.
+  2024{\natexlab{a}}.
 \newblock Efficient streaming language models with attention sinks.
-\newblock \emph{arXiv preprint arXiv:2309.17453}.
+\newblock In \emph{Proceedings of the International Conference on Learning
+  Representations}.
 
-\bibitem[{Xiao et~al.(2023{\natexlab{b}})Xiao, Liu, Zhang, and
-  Muennighoff}]{xiao2023cpack}
-Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff.
-  2023{\natexlab{b}}.
-\newblock {C-Pack}: Packaged resources to advance general {C}hinese embedding.
-\newblock \emph{arXiv preprint arXiv:2309.07597}.
+\bibitem[{Xiao et~al.(2024{\natexlab{b}})Xiao, Liu, Zhang, Muennighoff, Lian,
+  and Nie}]{xiao2023cpack}
+Shitao Xiao, Zheng Liu, Peitian Zhang, Niklas Muennighoff, Defu Lian, and
+  Jian-Yun Nie. 2024{\natexlab{b}}.
+\newblock {C-Pack}: Packed resources for general {C}hinese embeddings.
+\newblock In \emph{Proceedings of the 47th International ACM SIGIR Conference
+  on Research and Development in Information Retrieval}, pages 641--649.
 
 \bibitem[{Xiong et~al.(2021)Xiong, Li, Iyer, Du, Lewis, Wang, Mehdad, Yih,
   Riedel, Kiela, and Bansal}]{xiong2021answering}
@@ -304,12 +309,13 @@ Xinrong Zhang, Yingfa Chen, Shengding Hu, Zihang Xu, Junhao Chen, Moo~Khai Hao,
   for Computational Linguistics (Volume 1: Long Papers)}, pages 15262--15277.
 
 \bibitem[{Zhang et~al.(2023)Zhang, Sheng, Zhou, Chen, Zheng, Cai, Song, Tian,
-  Re, Barrett, Wang, and Chen}]{zhang2023h2o}
+  R{\'e}, Barrett, Wang, and Chen}]{zhang2023h2o}
 Zhenyu Zhang, Ying Sheng, Tianyi Zhou, Tianlong Chen, Lianmin Zheng, Ruisi Cai,
-  Zhao Song, Yuandong Tian, Christopher Re, Clark Barrett, Zhangyang Wang, and
-  Beidi Chen. 2023.
+  Zhao Song, Yuandong Tian, Christopher R{\'e}, Clark Barrett, Zhangyang Wang,
+  and Beidi Chen. 2023.
 \newblock {H2O}: Heavy-hitter oracle for efficient generative inference of
   large language models.
-\newblock \emph{arXiv preprint arXiv:2306.14048}.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~36, pages 34661--34710.
 
 \end{thebibliography}
