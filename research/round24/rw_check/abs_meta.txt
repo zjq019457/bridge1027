@@ -1,0 +1,60 @@
+2312.06648 | ['2023/12/11'] | Dense X Retrieval: What Retrieval Granularity Should We Use?
+     Chen, Tong; Wang, Hongwei; Chen, Sihao; Yu, Wenhao; Ma, Kaixin; Zhao, Xinran; Zhang, Hongming; Yu, Dong
+2401.18059 | ['2024/01/31'] | RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval
+     Sarthi, Parth; Abdullah, Salman; Tuli, Aditi; Khanna, Shubh; Goldie, Anna; Manning, Christopher D.
+2404.06654 | ['2024/04/09'] | RULER: What's the Real Context Size of Your Long-Context Language Models?
+     Hsieh, Cheng-Ping; Sun, Simeng; Kriman, Samuel; Acharya, Shantanu; Rekesh, Dima; Jia, Fei; Zhang, Yang; Ginsburg, Boris
+     C: COLM 2024; Code is available at this https URL
+2405.13792 | ['2024/05/22'] | xRAG: Extreme Context Compression for Retrieval-augmented Generation with One Token
+     Cheng, Xin; Wang, Xun; Zhang, Xingxing; Ge, Tao; Chen, Si-Qing; Wei, Furu; Zhang, Huishuai; Zhao, Dongyan
+     C: Neurips 2024
+2406.17526 | ['2024/06/25'] | LumberChunker: Long-Form Narrative Document Segmentation
+     Duarte, André V.; Marques, João; Graça, Miguel; Freire, Miguel; Li, Lei; Oliveira, Arlindo L.
+2407.16833 | ['2024/07/23'] | Retrieval Augmented Generation or Long-Context LLMs? A Comprehensive Study and Hybrid Approach
+     Li, Zhuowan; Li, Cheng; Zhang, Mingyang; Mei, Qiaozhu; Bendersky, Michael
+     C: Accepted to EMNLP 2024 industry track
+2409.01666 | ['2024/09/03'] | In Defense of RAG in the Era of Long-Context Language Models
+     Yu, Tan; Xu, Anbang; Akkiraju, Rama
+2410.02694 | ['2024/10/03'] | HELMET: How to Evaluate Long-Context Language Models Effectively and Thoroughly
+     Yen, Howard; Gao, Tianyu; Hou, Minmin; Ding, Ke; Fleischer, Daniel; Izsak, Peter; Wasserblat, Moshe; Chen, Danqi
+     C: ICLR 2025. Project page: this https URL
+2410.05983 | ['2024/10/08'] | Long-Context LLMs Meet RAG: Overcoming Challenges for Long Inputs in RAG
+     Jin, Bowen; Yoon, Jinsung; Han, Jiawei; Arik, Sercan O.
+     C: 34 pages
+2412.15204 | ['2024/12/19'] | LongBench v2: Towards Deeper Understanding and Reasoning on Realistic Long-context Multitasks
+     Bai, Yushi; Tu, Shangqing; Zhang, Jiajie; Peng, Hao; Wang, Xiaozhi; Lv, Xin; Cao, Shulin; Xu, Jiazheng; Hou, Lei; Dong, Yuxiao; Tang, Jie; Li, Juanzi
+     C: 26 pages, 13 figures
+2501.16075 | ['2025/01/27'] | PISCO: Pretty Simple Compression for Retrieval-Augmented Generation
+     Louis, Maxime; Déjean, Hervé; Clinchant, Stéphane
+2504.07109 | ['2025/03/17'] | OSCAR: Online Soft Compression And Reranking
+     Louis, Maxime; Formal, Thibault; Dejean, Hervé; Clinchant, Stéphane
+2512.25052 | ['2025/12/31'] | AdaGReS:Adaptive Greedy Context Selection via Redundancy-Aware Scoring for Token-Budgeted RAG
+     Peng, Chao; Wang, Bin; Long, Zhilei; Sheng, Jinfang
+     C: Preprint. Under review
+2601.10681 | ['2026/01/15'] | Structure and Diversity Aware Context Bubble Construction for Enterprise Retrieval Augmented Systems
+     Khurshid, Amir; Sehgal, Abhishek
+2601.14123 | ['2026/01/20'] | A Systematic Analysis of Chunking Strategies for Reliable Question Answering
+     Bennani, Sofia; Moslonka, Charles
+     C: 3 pages, 2 figures, 1 table, pre-print
+2601.18886 | ['2026/01/26'] | XProvence: Zero-Cost Multilingual Context Pruning for Retrieval-Augmented Generation
+     Mohamed, Youssef; Elhoseiny, Mohamed; Formal, Thibault; Chirkova, Nadezhda
+     C: Accepted to ECIR 2026
+2603.09222 | ['2026/03/10'] | EnComp: Lightweight Encoder-Only Context Compression for Retrieval-Augmented Question Answering
+     Do, Thao; Tran, Dinh Phu; Vo, An; Kim, Seon Kwon; Kim, Daeyoung
+     C: Accepted at AACL 2026 (Main)
+2603.23533 | ['2026/03/08'] | Upgrade the Retriever First: What an LLM Call per Chunk Buys in RAG
+     Mangla, Bhavik
+     C: 29 pages (8-page main text). v4: confirmatory study with a plan made public before any index was built (951 Qasper and 235 FreshStack questions, eight retriever
+2606.16661 | ['2026/06/15'] | SCAR: Semantic Continuity-Aware Retrieval for Efficient Context Expansion in RAG
+     Langlois, Nathanaël
+     C: 5 pages, 1 figure. Accepted at CIKM 2026 (Short Paper Track)
+     J: Proceedings of the 35th ACM International Conference on Information and Knowledge Management (CIKM &#39;26), pp. 7416-7420 (2026)
+2606.21807 | ['2026/06/20'] | Compression Is Not Evaluation-Neutral: Fixed RAG Compression Can Distort Reader Comparisons
+     Panthi, Sugam; Abdelfattah, Rabab
+     C: 23 pages, 3 figures. Code and data: this https URL
+2610.36557 | ['2026/10/27'] | QESChunker: A Single Objective Unifies Overlapping and Non-Overlapping Chunking for RAG
+     Zhao, Yifan; Zhao, Qianyang; Guan, Xinyu; wei, kai; Deng, Yuming
+     C: 16 pages, 8 figures, 4 tables
+2612.03679 | ['2026/12/02'] | LEAN: Lightweight Evidence Extraction for Advanced Context Compression through Goal-aligned Training
+     Lee, Seungyoon; Hong, Seongtae; Han, Sungbin; Lee, Jungseob; Park, Chanjun; Lim, Heuiseok
+     C: AAAI 2027 Main Technical Track
