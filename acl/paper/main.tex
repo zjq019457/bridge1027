@@ -456,20 +456,20 @@ Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel 
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
-Gain over BGE chunks & 512 & 1,024 & 2,048 \\
+Gain (same BGE-small ranker) & 512 & 1,024 & 2,048 \\
 \midrule
-Qwen2.5-7B & +3.69 & +1.79 & +2.62 \\
-Qwen2.5-14B & +4.17 & +1.98 & +2.21 \\
-Qwen2.5-32B (AWQ) & +3.36 & \textbf{+2.67} & \textbf{+3.07} \\
+Qwen2.5-7B & +2.59 & +1.91 & +2.16 \\
+Qwen2.5-14B & +2.94 & +2.84 & +2.81 \\
+Qwen2.5-32B (AWQ) & +2.82 & \textbf{+3.88} & \textbf{+2.93} \\
 \midrule
-32B: \spk{} / chunks & 40.88 / 37.52 & 45.07 / 42.40 & 49.15 / 46.08 \\
+32B: \spk{} / chunks & 40.34 / 37.52 & 46.28 / 42.40 & 49.01 / 46.08 \\
 \bottomrule
 \end{tabular}}
-\caption{Gain of \spk{} (hybrid ranker) over BGE chunk packing from 7B to 32B parameters; at 1,024 and 2,048 tokens it is largest on Qwen2.5-32B. Bottom row: macro F1 with Qwen2.5-32B; its full-context reference scores 47.79.}
+\caption{Gain of \spk{} over chunk packing with the same BGE-small ranker, from 7B to 32B parameters; at 1,024 and 2,048 tokens it is largest on Qwen2.5-32B. Bottom row: macro F1 with Qwen2.5-32B; its full-context reference scores 47.79.}
 \label{tab:scale}
 \end{table}
 
-Table~\ref{tab:scale} repeats the comparison with Qwen2.5-32B-Instruct (official AWQ 4-bit release). \spk{} improves on BGE chunk packing at every scale, and at 1,024 and 2,048 tokens its gain is largest on the 32B model. At 2,048 tokens, the 32B model scores 49.15 F1 with \spk{} and the hybrid ranker and 50.47 with the reranker, against 47.79 with the 30K-token full context; on the same GPU, generating the 1,150 answers took about 20 minutes from these contexts and about 130 minutes from the full contexts.
+Table~\ref{tab:scale} repeats the comparison with Qwen2.5-32B-Instruct (official AWQ 4-bit release). \spk{} improves on BGE chunk packing at every scale, and at 1,024 and 2,048 tokens its gain is largest on the 32B model. At 2,048 tokens, the 32B model scores 49.01 F1 with \spk{} and BGE-small and 50.47 with the reranker, against 47.79 with the 30K-token full context; on the same GPU, generating the 1,150 answers took about 20 minutes from these contexts and about 130 minutes from the full contexts.
 
 \subsection{Cost}
 \label{sec:cost}
