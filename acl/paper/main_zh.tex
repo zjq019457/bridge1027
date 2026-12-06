@@ -135,6 +135,7 @@ LlamaIndex 自动合并 & 31.84 & 39.30 & 40.92 & 33.23 & 39.13 & 43.52 & 34.65 
 \midrule
 \multicolumn{13}{l}{\textit{其他打包基线}} \\
 句子切块 + BGE & 35.74 & 38.55 & 42.46 & 35.73 & 39.98 & 43.11 & 40.04 & 44.24 & 47.79 & 39.89 & 44.34 & 48.62 \\
+不重叠切块 + BGE & 35.87 & 39.63 & 41.70 & 35.69 & 38.98 & 42.13 & 40.06 & 43.61 & 46.31 & 40.47 & 44.12 & 46.28 \\
 词法配对打包 & 33.88 & 39.11 & 40.68 & 34.05 & 37.79 & 39.60 & 36.73 & 41.69 & 44.23 & 37.51 & 42.57 & 44.77 \\
 \midrule
 \multicolumn{13}{l}{\textit{切块打包}} \\
@@ -202,7 +203,7 @@ BGE-large + \spk{} & \underline{38.24} & \underline{42.28} & \underline{44.32} &
 
 \paragraph{模型与预算。}Qwen2.5-7B/14B-Instruct \citep{qwen2025qwen25}、Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} 和 Qwen2.5-32B-Instruct（官方 AWQ 4-bit 版本），均在 vLLM 上运行，把 LongBench 的提示放入各模型的对话模板，使用贪心解码。每个模型读取用它自己的分词器打包的上下文，预算为 $B\in\{512, 1{,}024, 2{,}048\}$，约为平均 1.25 万 token 提示的 4\%、8\% 和 16\%。
 
-\paragraph{基线。}所有方法都在相同的精确预算下填充同一个上下文位置。\emph{切块打包}是标准做法：按排名顺序纳入排名最高的片段，每个两侧各补 32 个 token，跳过放不下的片段；使用 BGE-small 时（“BGE 切块”）它是我们的主要基线，表~\ref{tab:main} 对每种排序器都运行了它；\emph{配对打包}用词法分数选择“查询--支撑”片段对；\emph{完整上下文}按 LongBench 的做法从中间截断到 3 万个 token。我们还运行了 LLMLingua-2 \citep{pan2024llmlingua2}、LongLLMLingua \citep{jiang2024longllmlingua}、LlamaIndex 的句子窗口和自动合并检索器 \citep{liu2022llamaindex}、两个 LangChain 变换器 \citep{chase2022langchain}、句子对齐切块，以及四种需要训练的压缩器 Provence \citep{chirkova2025provence}、RECOMP \citep{xu2023recomp}、EXIT \citep{hwang2025exit} 和 CPC \citep{liskavets2025cpc}，均使用其发布的代码或检查点和官方设置（附录~\ref{app:setup}）。
+\paragraph{基线。}所有方法都在相同的精确预算下填充同一个上下文位置。\emph{切块打包}是标准做法：按排名顺序纳入排名最高的片段，每个两侧各补 32 个 token，跳过放不下的片段；使用 BGE-small 时（“BGE 切块”）它是我们的主要基线，表~\ref{tab:main} 对每种排序器都运行了它；\emph{配对打包}用词法分数选择“查询--支撑”片段对；\emph{完整上下文}按 LongBench 的做法从中间截断到 3 万个 token。我们还运行了 LLMLingua-2 \citep{pan2024llmlingua2}、LongLLMLingua \citep{jiang2024longllmlingua}、LlamaIndex 的句子窗口和自动合并检索器 \citep{liu2022llamaindex}、两个 LangChain 变换器 \citep{chase2022langchain}、句子对齐切块、不补全的不重叠 64 token 切块、四条 RAG 切块管线（第~\ref{sec:plugin} 节），以及四种需要训练的压缩器 Provence \citep{chirkova2025provence}、RECOMP \citep{xu2023recomp}、EXIT \citep{hwang2025exit} 和 CPC \citep{liskavets2025cpc}，均使用其发布的代码或检查点和官方设置（附录~\ref{app:setup}）。
 
 \paragraph{统计方法。}所有比较都按样本配对：使用按任务分层的配对 bootstrap \citep{efron1993bootstrap}（重采样 10,000 次，随机种子 20260701），统计量为各任务差值的宏平均，合并多个模型时在模型--任务分层内重采样。当 95\% 百分位区间不包含 0 时，我们称差异显著。
 
@@ -216,7 +217,33 @@ BGE-large + \spk{} & \underline{38.24} & \underline{42.28} & \underline{44.32} &
 
 \subsection{与已发表系统和需要训练的压缩器的比较}
 \label{sec:external}
-配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果；若把需要训练的压缩器也算上（附录~\ref{app:trained}），它在 12 个模型--预算组合中的 10 个上最好，在其余 2 个上排第二。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，正是第~\ref{sec:diag} 节所说的浪费。LangChain 的两个文档变换器（调整切块顺序，或删除几乎重复的切块）在 1,024 token 时对切块打包的改变不超过 0.86 F1，而使用同一 BGE-small 排序器的 \spk{} 在每个模型上都比两者高 1.55 到 3.94 F1。Provence 和 RECOMP 是我们在全部四个模型上运行的两种需要训练的压缩器，它们分别低 2.0 和 1.8 F1。表~\ref{tab:trained} 在三个模型上补充了 EXIT 和 CPC：四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1。也就是说，无需任何针对压缩的训练，只要修正成本模型，现成的排序器就能超过专门为此训练的压缩器，即使排序器比 Provence 的剪枝模型还小（BGE-large，3.35 亿对 4.35 亿参数）。把不重叠的句子对齐切块打包可以避免重复，能拿回一部分提升，这与我们的诊断一致；在 1,024 和 2,048 token 时，使用相同排序器的 \spk{} 在每个模型上都更高（0.31 到 2.21 F1）。
+配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果；若把需要训练的压缩器也算上（附录~\ref{app:trained}），它在 12 个模型--预算组合中的 10 个上最好，在其余 2 个上排第二。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，正是第~\ref{sec:diag} 节所说的浪费。LangChain 的两个文档变换器（调整切块顺序，或删除几乎重复的切块）在 1,024 token 时对切块打包的改变不超过 0.86 F1，而使用同一 BGE-small 排序器的 \spk{} 在每个模型上都比两者高 1.55 到 3.94 F1。Provence 和 RECOMP 是我们在全部四个模型上运行的两种需要训练的压缩器，它们分别低 2.0 和 1.8 F1。表~\ref{tab:trained} 在三个模型上补充了 EXIT 和 CPC：四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1。也就是说，无需任何针对压缩的训练，只要修正成本模型，现成的排序器就能超过专门为此训练的压缩器，即使排序器比 Provence 的剪枝模型还小（BGE-large，3.35 亿对 4.35 亿参数）。把不重叠的句子对齐切块打包可以避免重复，能拿回一部分提升，这与我们的诊断一致；在 1,024 和 2,048 token 时，使用相同排序器的 \spk{} 在每个模型上都更高（0.31 到 2.21 F1）。不补全的不重叠 64 token 切块在构造上没有重复；在 1,024 和 2,048 token 时，使用同一 BGE-small 排序器的 \spk{} 在每个模型上都比它高 1.13 到 2.72 F1。
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+1,024 token & 重复率（\%） & Qwen2.5-7B & Llama-3.1-8B & Qwen2.5-14B & Qwen2.5-32B & Phi-4 \\
+\midrule
+\multicolumn{7}{l}{\textit{RAG 管线原样 $\rightarrow$ 换用 \spk{} 合并（单元和 BGE-small 排序不变）}} \\
+LlamaIndex 句子窗口（3） & 10.6 $\rightarrow$ 0.6 & 36.29 $\rightarrow$ \textbf{38.55} & 37.12 $\rightarrow$ \textbf{39.49} & 40.37 $\rightarrow$ \textbf{41.58} & 41.53 $\rightarrow$ \textbf{42.72} & 36.98 $\rightarrow$ \textbf{37.61} \\
+邻居切块扩展（128，$\pm$1） & 10.3 $\rightarrow$ 0.5 & 37.08 $\rightarrow$ \textbf{37.44} & 37.52 $\rightarrow$ \textbf{38.60} & 40.23 $\rightarrow$ \textbf{40.36} & 40.33 $\rightarrow$ \textbf{40.50} & 35.49 $\rightarrow$ \textbf{36.75} \\
+LlamaIndex 切分器 256/50 & 2.9 $\rightarrow$ 0.5 & 36.56 $\rightarrow$ \textbf{36.83} & 38.08 $\rightarrow$ \textbf{38.59} & 40.80 $\rightarrow$ \textbf{42.42} & 41.33 $\rightarrow$ \textbf{41.82} & 36.46 $\rightarrow$ \textbf{36.48} \\
+LangChain 切分器 1000/200 & 1.4 $\rightarrow$ 0.6 & 38.32 $\rightarrow$ 38.09 & 39.28 $\rightarrow$ \textbf{39.97} & 42.54 $\rightarrow$ \textbf{42.93} & 43.56 $\rightarrow$ \textbf{44.07} & 37.91 $\rightarrow$ 37.89 \\
+\midrule
+BGE-small + \spk{}（自身片段） & 1.3 & 40.76 & 41.67 & 45.18 & 46.28 & 40.12 \\
+\bottomrule
+\end{tabular}}
+\caption{把 \spk{} 放进 RAG 管线（1,024 token，宏平均 F1）。每条管线保留自己的单元和 BGE-small 排序，\spk{} 合并只替换其打包步骤（第~\ref{sec:plugin} 节）。重复率：上下文中重复部分的比例（Qwen 分词器），定义同表~\ref{tab:diag}。加粗：高于同一管线原样的结果。最后一行：使用自身候选片段和相同排序器的 \spk{}。512 和 2,048 token 的结果见附录~\ref{app:extra}。}
+\label{tab:plugin}
+\end{table*}
+
+\subsection{把 \spk{} 放进 RAG 管线}
+\label{sec:plugin}
+重复并不只出现在补全过的切块里。RAG 框架常常给每个检索到的单元补上它的上下文：LlamaIndex 的句子窗口解析器在两侧各补三个句子，邻居切块扩展则补上相邻的切块。按排名顺序打包时，这两条管线在 1,024 token 的上下文中分别有 10.6\% 和 10.3\% 是重复的（表~\ref{tab:plugin}）。我们保留每条管线的单元和它的 BGE-small 排序，只把打包步骤换成 \spk{} 的合并：同一文档的单元合并为它们的并集并按原文顺序输出，合并后的上下文放得下时就纳入该单元。这样几乎消除了全部重复，并在 20 个管线--模型组合中的 18 个上提高了 F1；五个模型中包括另一个模型家族 Phi-4 \citep{abdin2024phi4}。提升在句子窗口上最大，最高 2.37 F1。重复少的管线（如 LangChain 的默认切分器）提升较小，这与第~\ref{sec:diag} 节的诊断一致。在 1,024 token 下，使用自身片段的 \spk{} 在全部五个模型上都高于每一条管线，无论是否合并。
 
 \begin{table}[t]
 \centering
@@ -385,6 +412,8 @@ BGE 切块 & \multicolumn{2}{c}{45.93} \\
 \caption{开发集宏平均 F1（1,024 token）。}
 \label{tab:dev}
 \end{table}
+
+\paragraph{RAG 管线与 Phi-4。}第~\ref{sec:plugin} 节的管线使用官方切分器及其文档中的设置产生单元：LlamaIndex 的 \texttt{SentenceWindowNodeParser}（窗口 3；每个句子按自身文本排序，打包时带上它的窗口）、块大小 256、重叠 50 的 \texttt{SentenceSplitter}、LangChain 默认 1,000 字符、重叠 200 的 \texttt{RecursiveCharacterTextSplitter}，以及邻居切块扩展（\texttt{SentenceSplitter} 128/20，每个检索到的切块连同前后相邻的切块一起打包）。BGE-small 按单元自身文本排序。原样打包时，扩展后的单元按排名顺序在放得下时加入，放不下就跳过；换用 \spk{} 合并时，同一文档的单元合并为其字符区间的并集并按原文顺序输出，合并后的上下文放得下时就纳入该单元。不重叠切块是步长 64 的 64 token 片段，用 BGE-small 排序，不补全直接打包。Phi-4 \citep{abdin2024phi4} 的运行方式与其他模型相同（bfloat16、vLLM、其对话模板、贪心解码），读取用它自己的分词器打包的上下文。
 
 \section{通用性与成本}
 \label{app:general}
@@ -830,5 +859,28 @@ BGE-large + \spk{} & \underline{42.28} & \underline{43.98} & \underline{46.23} \
 \end{table}
 
 表~\ref{tab:base18} 在相同的 1,024 token 预算下补充了开头截断、中间截断和 Selective Context，三者都比 BGE-small + \spk{} 低 15--20 F1。
+
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Qwen2.5-7B} & \multicolumn{2}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+管线（原样 $\rightarrow$ 换用 \spk{} 合并） & 512 & 2,048 & 512 & 2,048 \\
+\midrule
+LlamaIndex 句子窗口（3） & 32.16 $\rightarrow$ \textbf{32.27} & 41.71 $\rightarrow$ \textbf{42.31} & 32.13 $\rightarrow$ \textbf{32.61} & 41.41 $\rightarrow$ \textbf{43.95} \\
+邻居切块扩展（128，$\pm$1） & 28.11 $\rightarrow$ \textbf{29.17} & 39.88 $\rightarrow$ \textbf{41.76} & 29.92 $\rightarrow$ 29.80 & 41.56 $\rightarrow$ \textbf{43.86} \\
+LlamaIndex 切分器 256/50 & 30.81 $\rightarrow$ \textbf{31.07} & 39.79 $\rightarrow$ \textbf{40.70} & 33.50 $\rightarrow$ \textbf{33.63} & 42.73 $\rightarrow$ \textbf{42.99} \\
+LangChain 切分器 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \textbf{43.17} & 32.87 $\rightarrow$ \textbf{33.26} & 43.10 $\rightarrow$ \textbf{44.59} \\
+\bottomrule
+\end{tabular}}
+\caption{RAG 管线在 512 和 2,048 token 下原样与换用 \spk{} 合并的对比（宏平均 F1；1,024 token 见表~\ref{tab:plugin}）。加粗：高于同一管线原样的结果。}
+\label{tab:pluginall}
+\end{table}
+
+表~\ref{tab:pluginall} 给出第~\ref{sec:plugin} 节的 RAG 管线在另外两档预算下的结果。合并在 16 个组合中的 14 个上提高了 F1，在 2,048 token 下 8 个全部提高，最高 2.54 F1；这一档扩展后的单元重叠最多。
 
 \end{document}

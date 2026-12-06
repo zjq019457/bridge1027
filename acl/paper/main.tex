@@ -133,6 +133,7 @@ LlamaIndex auto-merging & 31.84 & 39.30 & 40.92 & 33.23 & 39.13 & 43.52 & 34.65 
 \midrule
 \multicolumn{13}{l}{\textit{Other packing baselines}} \\
 Sentence chunks + BGE & 35.74 & 38.55 & 42.46 & 35.73 & 39.98 & 43.11 & 40.04 & 44.24 & 47.79 & 39.89 & 44.34 & 48.62 \\
+Non-overlapping chunks + BGE & 35.87 & 39.63 & 41.70 & 35.69 & 38.98 & 42.13 & 40.06 & 43.61 & 46.31 & 40.47 & 44.12 & 46.28 \\
 Lexical pair packing & 33.88 & 39.11 & 40.68 & 34.05 & 37.79 & 39.60 & 36.73 & 41.69 & 44.23 & 37.51 & 42.57 & 44.77 \\
 \midrule
 \multicolumn{13}{l}{\textit{Chunk packing}} \\
@@ -200,7 +201,7 @@ All packer choices---sentence-aligned rather than fixed padding, $r$, the list l
 
 \paragraph{Models and budgets.} Qwen2.5-7B/14B-Instruct \citep{qwen2025qwen25}, Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} and Qwen2.5-32B-Instruct (official AWQ 4-bit release), run with vLLM, LongBench's prompts in each model's chat template and greedy decoding. Each model reads contexts packed with its own tokenizer, under budgets $B\in\{512, 1{,}024, 2{,}048\}$, about 4\%, 8\% and 16\% of the 12.5K-token mean prompt.
 
-\paragraph{Baselines.} All methods fill the same context slot under the same exact budget. \emph{chunk packing}, the standard recipe, admits the top-ranked spans in rank order, each padded by $\pm$32 tokens, skipping any that no longer fits; with BGE-small (``BGE chunks'') it is our main baseline, and Table~\ref{tab:main} runs it with every ranker; \emph{pair packing} selects query--support span pairs with lexical scores; the \emph{full context} is middle-truncated to 30K tokens as in LongBench. We also run LLMLingua-2 \citep{pan2024llmlingua2}, LongLLMLingua \citep{jiang2024longllmlingua}, LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex}, two LangChain transformers \citep{chase2022langchain}, sentence-aligned chunks and four trained compressors, Provence \citep{chirkova2025provence}, RECOMP \citep{xu2023recomp}, EXIT \citep{hwang2025exit} and CPC \citep{liskavets2025cpc}, each with its released code or checkpoint and official settings (Appendix~\ref{app:setup}).
+\paragraph{Baselines.} All methods fill the same context slot under the same exact budget. \emph{chunk packing}, the standard recipe, admits the top-ranked spans in rank order, each padded by $\pm$32 tokens, skipping any that no longer fits; with BGE-small (``BGE chunks'') it is our main baseline, and Table~\ref{tab:main} runs it with every ranker; \emph{pair packing} selects query--support span pairs with lexical scores; the \emph{full context} is middle-truncated to 30K tokens as in LongBench. We also run LLMLingua-2 \citep{pan2024llmlingua2}, LongLLMLingua \citep{jiang2024longllmlingua}, LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex}, two LangChain transformers \citep{chase2022langchain}, sentence-aligned chunks, non-overlapping 64-token chunks without padding, four RAG chunking pipelines (Section~\ref{sec:plugin}) and four trained compressors, Provence \citep{chirkova2025provence}, RECOMP \citep{xu2023recomp}, EXIT \citep{hwang2025exit} and CPC \citep{liskavets2025cpc}, each with its released code or checkpoint and official settings (Appendix~\ref{app:setup}).
 
 \paragraph{Statistics.} Comparisons are paired on instances: a task-stratified paired bootstrap \citep{efron1993bootstrap} (10,000 resamples, seed 20260701) on the macro average of per-task differences, resampling within model--task strata when pooling models. A difference is called significant when its 95\% percentile interval excludes zero.
 
@@ -214,7 +215,33 @@ Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the
 
 \subsection{Comparison with published systems and trained compressors}
 \label{sec:external}
-\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. LangChain's two document transformers, which reorder the chunks or drop near-duplicate ones, change chunk packing by at most 0.86 F1 at 1,024 tokens, and \spk{} with the same BGE-small ranker is 1.55 to 3.94 F1 above both on every model. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled. Without any compression-specific training, correcting the cost model thus lets off-the-shelf rankers outperform compressors trained for the task, even with a ranker smaller than Provence's pruner (BGE-large, 335M vs.\ 435M parameters). Packing non-overlapping sentence-aligned chunks, which avoids duplication, recovers part of the gain, as the diagnosis predicts; at 1,024 and 2,048 tokens, \spk{} with the same ranker leads on every model, by 0.31--2.21 F1.
+\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}; counting the trained compressors (Appendix~\ref{app:trained}), it is the best in 10 of the 12 model--budget settings and second in the other two. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the waste of Section~\ref{sec:diag}. LangChain's two document transformers, which reorder the chunks or drop near-duplicate ones, change chunk packing by at most 0.86 F1 at 1,024 tokens, and \spk{} with the same BGE-small ranker is 1.55 to 3.94 F1 above both on every model. Provence and RECOMP, the two trained compressors we run on all four models, trail it by 2.0 and 1.8 F1. Table~\ref{tab:trained} adds EXIT and CPC on three models: all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled. Without any compression-specific training, correcting the cost model thus lets off-the-shelf rankers outperform compressors trained for the task, even with a ranker smaller than Provence's pruner (BGE-large, 335M vs.\ 435M parameters). Packing non-overlapping sentence-aligned chunks, which avoids duplication, recovers part of the gain, as the diagnosis predicts; at 1,024 and 2,048 tokens, \spk{} with the same ranker leads on every model, by 0.31--2.21 F1. Non-overlapping 64-token chunks without padding contain no duplication by construction; at 1,024 and 2,048 tokens \spk{} with the same BGE-small ranker leads them on every model, by 1.13--2.72 F1.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+1,024 tokens & Dup.\ (\%) & Qwen2.5-7B & Llama-3.1-8B & Qwen2.5-14B & Qwen2.5-32B & Phi-4 \\
+\midrule
+\multicolumn{7}{l}{\textit{RAG pipeline as is $\rightarrow$ with \spk{} merging (same units, same BGE-small ranking)}} \\
+LlamaIndex sentence window (3) & 10.6 $\rightarrow$ 0.6 & 36.29 $\rightarrow$ \textbf{38.55} & 37.12 $\rightarrow$ \textbf{39.49} & 40.37 $\rightarrow$ \textbf{41.58} & 41.53 $\rightarrow$ \textbf{42.72} & 36.98 $\rightarrow$ \textbf{37.61} \\
+Neighbour chunks (128, $\pm$1) & 10.3 $\rightarrow$ 0.5 & 37.08 $\rightarrow$ \textbf{37.44} & 37.52 $\rightarrow$ \textbf{38.60} & 40.23 $\rightarrow$ \textbf{40.36} & 40.33 $\rightarrow$ \textbf{40.50} & 35.49 $\rightarrow$ \textbf{36.75} \\
+LlamaIndex splitter 256/50 & 2.9 $\rightarrow$ 0.5 & 36.56 $\rightarrow$ \textbf{36.83} & 38.08 $\rightarrow$ \textbf{38.59} & 40.80 $\rightarrow$ \textbf{42.42} & 41.33 $\rightarrow$ \textbf{41.82} & 36.46 $\rightarrow$ \textbf{36.48} \\
+LangChain splitter 1000/200 & 1.4 $\rightarrow$ 0.6 & 38.32 $\rightarrow$ 38.09 & 39.28 $\rightarrow$ \textbf{39.97} & 42.54 $\rightarrow$ \textbf{42.93} & 43.56 $\rightarrow$ \textbf{44.07} & 37.91 $\rightarrow$ 37.89 \\
+\midrule
+BGE-small + \spk{} (own spans) & 1.3 & 40.76 & 41.67 & 45.18 & 46.28 & 40.12 \\
+\bottomrule
+\end{tabular}}
+\caption{\spk{} inside RAG pipelines (1,024 tokens, macro F1). Each pipeline keeps its own units and BGE-small ranking; \spk{} merging replaces only its packing step (Section~\ref{sec:plugin}). Dup.: duplicated share of the context (Qwen tokenizer), as in Table~\ref{tab:diag}. Bold: above the same pipeline as is. Last row: \spk{} with its own candidate spans and the same ranker. 512 and 2,048 tokens: Appendix~\ref{app:extra}.}
+\label{tab:plugin}
+\end{table*}
+
+\subsection{\spk{} inside RAG pipelines}
+\label{sec:plugin}
+Duplication is not specific to padded chunks. RAG frameworks commonly enlarge each retrieved unit with its context: LlamaIndex's sentence-window parser adds three sentences on each side, and neighbour-chunk expansion adds the adjacent chunks. Packed in rank order, these two pipelines duplicate 10.6\% and 10.3\% of a 1,024-token context (Table~\ref{tab:plugin}). We keep each pipeline's units and its BGE-small ranking and replace only the packing step with \spk{}'s merging: units from the same document are merged into their union and emitted in document order, and a unit is admitted while the merged context fits. This removes almost all duplication and raises F1 in 18 of the 20 pipeline--model settings, on five models including Phi-4 \citep{abdin2024phi4}, a further model family; the gain is largest for the sentence window, up to 2.37 F1. Pipelines that duplicate little, such as LangChain's default splitter, gain less, as the diagnosis of Section~\ref{sec:diag} predicts. At 1,024 tokens, \spk{} with its own spans stays above every pipeline, with or without merging, on all five models.
 
 \begin{table}[t]
 \centering
@@ -383,6 +410,8 @@ Pair packing & \multicolumn{2}{c}{45.03} \\
 \caption{Development macro F1 (1,024 tokens).}
 \label{tab:dev}
 \end{table}
+
+\paragraph{RAG pipelines and Phi-4.} The pipelines of Section~\ref{sec:plugin} take their units from the official splitters with their documented settings: LlamaIndex's \texttt{SentenceWindowNodeParser} (window 3; each sentence is ranked by its own text and packed with its window), \texttt{SentenceSplitter} with chunk size 256 and overlap 50, LangChain's \texttt{RecursiveCharacterTextSplitter} with its default 1,000 characters and overlap 200, and neighbour-chunk expansion (\texttt{SentenceSplitter} 128/20, each retrieved chunk packed with the chunks before and after it). BGE-small ranks the units by their own text. As is, the expanded units are added in rank order while they fit, skipping any that does not; with \spk{} merging, units of the same document are merged into the union of their character ranges and output in document order, and a unit is admitted if the merged context fits. Non-overlapping chunks are 64-token spans with stride 64, ranked by BGE-small and packed without padding. Phi-4 \citep{abdin2024phi4} runs like the other models (bfloat16, vLLM, its chat template, greedy decoding) and reads contexts packed with its own tokenizer.
 
 \section{Generality and Cost}
 \label{app:general}
@@ -828,5 +857,28 @@ Reranker + \spk{} & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} \\
 \end{table}
 
 Table~\ref{tab:base18} adds head truncation, middle truncation and Selective Context under the same 1,024-token budget; all three stay 15--20 F1 below BGE-small + \spk{}.
+
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Qwen2.5-7B} & \multicolumn{2}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Pipeline (as is $\rightarrow$ with \spk{} merging) & 512 & 2,048 & 512 & 2,048 \\
+\midrule
+LlamaIndex sentence window (3) & 32.16 $\rightarrow$ \textbf{32.27} & 41.71 $\rightarrow$ \textbf{42.31} & 32.13 $\rightarrow$ \textbf{32.61} & 41.41 $\rightarrow$ \textbf{43.95} \\
+Neighbour chunks (128, $\pm$1) & 28.11 $\rightarrow$ \textbf{29.17} & 39.88 $\rightarrow$ \textbf{41.76} & 29.92 $\rightarrow$ 29.80 & 41.56 $\rightarrow$ \textbf{43.86} \\
+LlamaIndex splitter 256/50 & 30.81 $\rightarrow$ \textbf{31.07} & 39.79 $\rightarrow$ \textbf{40.70} & 33.50 $\rightarrow$ \textbf{33.63} & 42.73 $\rightarrow$ \textbf{42.99} \\
+LangChain splitter 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \textbf{43.17} & 32.87 $\rightarrow$ \textbf{33.26} & 43.10 $\rightarrow$ \textbf{44.59} \\
+\bottomrule
+\end{tabular}}
+\caption{RAG pipelines with and without \spk{} merging at 512 and 2,048 tokens (macro F1; 1,024 tokens: Table~\ref{tab:plugin}). Bold: above the same pipeline as is.}
+\label{tab:pluginall}
+\end{table}
+
+Table~\ref{tab:pluginall} gives the RAG pipelines of Section~\ref{sec:plugin} at the other two budgets. Merging raises F1 in 14 of the 16 settings and in all eight at 2,048 tokens, by up to 2.54 F1, where the expanded units overlap most.
 
 \end{document}
