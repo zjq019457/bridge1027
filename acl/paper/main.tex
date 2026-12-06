@@ -172,7 +172,15 @@ We measure three kinds of waste in the contexts produced by two standard packers
 \subsection{Problem Setting}
 Given a question $q$ and a long context $C$, we construct $\hat C$ with $|\hat C|_{\tau}\le B$, where $|\cdot|_{\tau}$ counts tokens with the tokenizer $\tau$ of the downstream model. A fixed prompt wrapper keeps the task instruction and question unchanged; only the context slot is replaced by $\hat C$. Because the budget is defined in downstream tokens, every method is held to exactly the same constraint for each model.
 
-\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. Standard packing renders each selected chunk separately and is charged $\sum_{s\in S}|I(s)|_\tau$, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and is charged $|\bigcup_{s\in S} I(s)|_\tau$. Choosing $S$ to maximise the covered evidence subject to $|\bigcup_{s\in S} I(s)|_\tau\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the budget share lost to the per-chunk cost is the duplication rate of Section~\ref{sec:diag}.
+\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. A packer chooses a set $S$ of spans, and standard packing and \spk{} differ only in the cost they charge for it:
+\begin{equation}
+\begin{aligned}
+c_{\text{chunk}}(S)&=\textstyle\sum_{s\in S}|I(s)|_\tau,\\
+c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
+\end{aligned}
+\label{eq:cost}
+\end{equation}
+Standard packing renders each selected chunk separately, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and pays for every token once. Choosing $S$ to maximise the covered evidence subject to $c_{\text{dedup}}(S)\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the budget share lost to the per-chunk cost is the duplication rate of Section~\ref{sec:diag}.
 
 \subsection{Candidate Spans}
 The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. All span-based methods in our comparison use the same candidate spans.

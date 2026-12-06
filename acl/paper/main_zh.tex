@@ -174,7 +174,15 @@ BGE-large + \spk{} & \underline{38.24} & \underline{42.28} & \underline{44.32} &
 \subsection{问题设定}
 给定问题 $q$ 和长上下文 $C$，我们构造满足 $|\hat C|_{\tau}\le B$ 的 $\hat C$，其中 $|\cdot|_{\tau}$ 表示用下游模型的分词器 $\tau$ 计算的 token 数。固定的提示模板保持任务指令和问题不变，只把上下文部分替换为 $\hat C$。由于预算以下游 token 定义，对每个模型，所有方法都受到完全相同的约束。
 
-\paragraph{把打包看作有预算的覆盖问题。} 每个候选片段 $s$ 覆盖文档中的一个区间 $I(s)$。标准打包把每个选中的块分别输出，计入 $\sum_{s\in S}|I(s)|_\tau$，因此重叠区间里的文字在每个块中都被付费一次；\spk{} 输出区间的并集，计入 $|\bigcup_{s\in S} I(s)|_\tau$。在 $|\bigcup_{s\in S} I(s)|_\tau\le B$ 的约束下选择 $S$ 使覆盖的证据最多，是有预算的最大覆盖问题 \citep{khuller1999budgeted} 的一个实例：排序器提供价值模型，打包器提供代价模型。\spk{} 修正了代价模型而不改变排序，因此它的提升可以叠加在更好的排序器之上（第~\ref{sec:agnostic} 节）；按块计费所浪费的预算比例就是第~\ref{sec:diag} 节测得的重复率。
+\paragraph{把打包看作有预算的覆盖问题。} 每个候选片段 $s$ 覆盖文档中的一个区间 $I(s)$。打包器选择一组片段 $S$，标准打包与 \spk{} 的唯一区别在于为它计入的代价：
+\begin{equation}
+\begin{aligned}
+c_{\text{chunk}}(S)&=\textstyle\sum_{s\in S}|I(s)|_\tau,\\
+c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
+\end{aligned}
+\label{eq:cost}
+\end{equation}
+标准打包把每个选中的块分别输出，因此重叠区间里的文字在每个块中都被付费一次；\spk{} 输出区间的并集，每个 token 只付费一次。在 $c_{\text{dedup}}(S)\le B$ 的约束下选择 $S$ 使覆盖的证据最多，是有预算的最大覆盖问题 \citep{khuller1999budgeted} 的一个实例：排序器提供价值模型，打包器提供代价模型。\spk{} 修正了代价模型而不改变排序，因此它的提升可以叠加在更好的排序器之上（第~\ref{sec:agnostic} 节）；按块计费所浪费的预算比例就是第~\ref{sec:diag} 节测得的重复率。
 
 \subsection{候选片段}
 上下文被切分成连续的页，每页 256 个正则 token（单词或单个标点），每页再切分成长度为 64 个正则 token、步长为 32 的候选片段；片段不跨页。正则 token 只用于定义候选单元，所有预算计量都使用 $\tau$。我们比较的所有基于片段的方法都使用相同的候选片段。
