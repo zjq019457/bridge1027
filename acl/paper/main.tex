@@ -306,7 +306,7 @@ Skip overlaps & 39.53 ($-$1.23) & 40.26 ($-$1.41) & 44.24 ($-$0.94) & 43.90 ($-$
 \subsection{Deduplication is the active ingredient}
 \label{sec:components}
 
-To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71 on every model. Emitting the merged passages in rank order rather than document order lowers it by 0.66 to 0.97 on three models (unchanged on Qwen2.5-14B), and stopping at the first span that does not fit instead of backfilling lowers it by 0.34 to 0.43 on three models (+0.02 on Qwen2.5-7B). Even without sentence-aligned padding, \spk{} outperforms chunk packing on every model, by 1.67 to 3.17 F1, more than replacing BGE-small with BGE-large, and removes almost all duplication (22.8\%$\rightarrow$1.2\%). Two redundancy-aware variants of chunk packing improve on it but stay below \spk{} on every model: skipping chunks that overlap an already selected one, which avoids duplicates but discards the new text of every overlapping chunk, and MMR re-ranking \citep{carbonell1998mmr}, which still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. Consistently, instances whose chunk-packed context is more redundant gain more, up to about +7 F1 in the most redundant tercile at 512 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
+To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71 on every model. Emitting the merged passages in rank order rather than document order lowers it by 0.66 to 0.97 on three models (unchanged on Qwen2.5-14B), and stopping at the first span that does not fit instead of backfilling lowers it by 0.34 to 0.43 on three models (+0.02 on Qwen2.5-7B). Even without sentence-aligned padding, \spk{} outperforms chunk packing on every model, by 1.67 to 3.17 F1, more than replacing BGE-small with BGE-large, and removes almost all duplication (22.8\%$\rightarrow$1.2\%). Two redundancy-aware variants of chunk packing improve on it but stay below \spk{} on every model: skipping chunks that overlap an already selected one, which avoids duplicates but discards the new text of every overlapping chunk, and MMR re-ranking \citep{carbonell1998mmr}, which still leaves 8.7\% of the context duplicated: penalising similar chunks is not the same as never paying twice for the same tokens. The gain is not limited to redundant contexts: even in the third of instances whose chunk-packed context is least redundant, \spk{} improves F1 at 1,024 and 2,048 tokens on both models tested. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
 
 \subsection{Generality and cost}
 \label{sec:general}
@@ -724,20 +724,20 @@ Table~\ref{tab:mechanism} gives the context statistics behind Section~\ref{sec:d
 \toprule
 Model & $B$ & Low dup. & Mid dup. & High dup. \\
 \midrule
-\multirow{3}{*}{Qwen2.5-7B} & 512 & $-$0.17 / +1.0 & +1.76 / +3.1 & \textbf{+6.80} / \textbf{+7.8} \\
- & 1,024 & +0.89 / +1.6 & +1.85 / +4.7 & \textbf{+3.43} / \textbf{+6.3} \\
- & 2,048 & +2.40 / +3.9 & \textbf{+2.47} / \textbf{+5.5} & +1.97 / +4.7 \\
+\multirow{3}{*}{Qwen2.5-7B} & 512 & $-$0.17 / +1.0 & +1.76 / +3.1 & +6.80 / +7.8 \\
+ & 1,024 & +0.89 / +1.6 & +1.85 / +4.7 & +3.43 / +6.3 \\
+ & 2,048 & +2.40 / +3.9 & +2.47 / +5.5 & +1.97 / +4.7 \\
 \midrule
-\multirow{3}{*}{Llama-3.1-8B} & 512 & +1.67 / +1.3 & +0.29 / +2.1 & \textbf{+7.08} / \textbf{+8.1} \\
- & 1,024 & +1.29 / +2.3 & \textbf{+4.45} / +3.7 & +2.48 / \textbf{+5.7} \\
- & 2,048 & +2.09 / +4.9 & +0.33 / \textbf{+5.2} & \textbf{+5.87} / +4.2 \\
+\multirow{3}{*}{Llama-3.1-8B} & 512 & +1.67 / +1.3 & +0.29 / +2.1 & +7.08 / +8.1 \\
+ & 1,024 & +1.29 / +2.3 & +4.45 / +3.7 & +2.48 / +5.7 \\
+ & 2,048 & +2.09 / +4.9 & +0.33 / +5.2 & +5.87 / +4.2 \\
 \bottomrule
 \end{tabular}}
 \caption{Gain of \spk{} over chunk packing (same BGE ranking) by tercile of the duplication rate of the chunk-packed context: F1 gain / answer-coverage gain, in points. Mean duplication in the three terciles: about 0/15/30\% at 512, 10/23/36\% at 1,024 and 18/30/40\% at 2,048 tokens.}
 \label{tab:terciles}
 \end{table}
 
-Table~\ref{tab:terciles} gives the tercile analysis summarised in Section~\ref{sec:components}. At 512 tokens the F1 gain in the most redundant tercile is +6.80 (Qwen2.5-7B) and +7.08 (Llama-3.1-8B), and at 512 and 1,024 tokens the gain in answer coverage grows monotonically with duplication on both models.
+Table~\ref{tab:terciles} splits the test instances into terciles by the duplication rate of the chunk-packed context. In the least redundant tercile, \spk{} improves F1 at 1,024 and 2,048 tokens on both models (+0.89 to +2.40), and it improves answer coverage in every tercile, model and budget.
 
 \section{Robustness Checks}
 \label{app:robust}
