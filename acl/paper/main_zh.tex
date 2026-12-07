@@ -254,20 +254,20 @@ BGE-small + \spk{}（自身片段） & 1.3 & 40.76 & 41.67 & 45.18 & 46.28 & 40.
 \small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{lccccc}
+\begin{tabular}{lcccccc}
 \toprule
-1,024 token & 模型 & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & 平均 \\
+1,024 token & 模型 & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & 平均 \\
 \midrule
-\multicolumn{6}{l}{\textit{需要训练的压缩器（发布的检查点）}} \\
-Provence & 435M & 41.90 & 40.69 & 44.27 & 42.29 \\
-RECOMP & 110M & 40.46 & 41.56 & 45.50 & 42.51 \\
-EXIT & 2.5B & 40.84 & 42.24 & 44.48 & 42.52 \\
-CPC & 7.2B & 42.03 & 42.97 & 45.62 & 43.54 \\
+\multicolumn{7}{l}{\textit{需要训练的压缩器（发布的检查点）}} \\
+Provence & 435M & 41.90 & 40.69 & 44.27 & 45.66 & 43.13 \\
+RECOMP & 110M & 40.46 & 41.56 & 45.50 & 45.93 & 43.36 \\
+EXIT & 2.5B & 40.84 & 42.24 & 44.48 & 45.31 & 43.22 \\
+CPC & 7.2B & 42.03 & 42.97 & 45.62 & 46.42 & 44.26 \\
 \midrule
-\multicolumn{6}{l}{\textit{\spk{} 配合以下排序器（无需训练）}} \\
-BGE-small & 33M & 40.76 & 41.67 & 45.18 & 42.54 \\
-BGE-large & 335M & \underline{42.28} & \underline{43.98} & \underline{46.23} & \underline{44.16} \\
-Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{44.45} \\
+\multicolumn{7}{l}{\textit{\spk{} 配合以下排序器（无需训练）}} \\
+BGE-small & 33M & 40.76 & 41.67 & 45.18 & 46.28 & 43.47 \\
+BGE-large & 335M & \underline{42.28} & \underline{43.98} & \underline{46.23} & \underline{46.52} & \underline{44.75} \\
+Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{47.32} & \textbf{45.17} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
