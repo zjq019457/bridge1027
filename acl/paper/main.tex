@@ -44,11 +44,9 @@ Answering questions about a long document under a hard token budget usually mean
 \label{fig:summary}
 \end{figure}
 
-Large language models (LLMs) are routinely asked to answer questions about long documents and document collections. Even when the context window is long enough, there are reasons to send the model less text: prefill cost and latency grow with prompt length, many deployed models have short windows, and long inputs dilute the few passages that matter \citep{liu2024lost}. In practice a long context is therefore often reduced to a \emph{hard} budget of a few hundred to a few thousand tokens, measured in the tokenizer of the model that will read it.
+Large language models (LLMs) are routinely asked to answer questions about long documents, yet prefill cost, latency, short context windows and the dilution of the few relevant passages \citep{liu2024lost} make it common to reduce a long context to a \emph{hard} budget of a few hundred to a few thousand tokens, counted in the reading model's tokenizer. Prompt compressors \citep{li2023selectivecontext,jiang2023llmlingua,jiang2024longllmlingua,pan2024llmlingua2} delete tokens judged uninformative; retrieval-style packers rank chunks or spans with BM25 or a dense encoder \citep{robertson2009probabilistic,karpukhin2020dense,xiao2023cpack} and concatenate the top-ranked units, each padded with a fixed window of neighbouring tokens, until the budget is exhausted. Research has concentrated on \emph{which} units to select; \emph{how} the selected units become a context is usually treated as bookkeeping.
 
-Two families of methods do this. \emph{Prompt compressors} \citep{li2023selectivecontext,jiang2023llmlingua,jiang2024longllmlingua,pan2024llmlingua2} delete tokens or phrases judged uninformative. \emph{Retrieval-style packers} split the context into chunks or spans, rank them with BM25 or a dense encoder \citep{robertson2009probabilistic,karpukhin2020dense,xiao2023cpack}, and concatenate the top-ranked units, each padded with a fixed window of neighbouring tokens, until the budget is exhausted. Research effort has concentrated on the ranking step, that is, on \emph{which} units to select; \emph{how} the selected units are turned into a context is usually treated as bookkeeping.
-
-We start from a simple question: \emph{where does the budget go?} Measuring the contexts produced by standard dense chunk packing on LongBench (Table~\ref{tab:diag}), we find that relevant chunks cluster---the passage that answers a question tends to contain several top-ranked chunks---so their padded windows overlap, and the same sentences are rendered and paid for several times. At a 1,024-token budget, 23\% of the packed text duplicates text elsewhere in the same context, and the share grows with the budget (15\%, 23\% and 29\% at 512, 1,024 and 2,048 tokens). In addition, 94\% of packed pieces end in the middle of a sentence, and admitting whole fixed-size chunks leaves part of the budget unused. Under a hard budget, every duplicated or unused token is a token not spent on evidence, and each of these effects lowers answer coverage, the share of instances whose gold answer appears in the packed context.
+We ask \emph{where the budget goes}. In the contexts produced by standard dense chunk packing on LongBench (Table~\ref{tab:diag}), relevant chunks cluster, so their padded windows overlap and the same sentences are paid for several times: 15\%, 23\% and 29\% of the packed text is duplicated at 512, 1,024 and 2,048 tokens. In addition, 94\% of packed pieces end mid-sentence, and part of the budget stays unused. Every duplicated or unused token is a token not spent on evidence, and each of these effects lowers answer coverage.
 
 \begin{table}[t]
 \centering
@@ -73,15 +71,14 @@ $B$ & Packer & Dup.\,$\downarrow$ & Sent.\,end\,$\uparrow$ & Tokens & Ans.\,cov.
 \label{tab:diag}
 \end{table}
 
-This waste is created by the packing step, so it can be removed without touching the ranker, and removing it helps strong rankers as well as weak ones (Section~\ref{sec:agnostic}). Under a budget, packing has a value model and a cost model: the ranker estimates what each unit is worth, and the packer decides what it costs. Work on compression has improved the value model; standard packing gets the cost model wrong, charging every chunk in full even when part of its text is already in the context. \spk{} is a plug-and-play packing stage that corrects the cost model and leaves the value model to any span ranker (Figure~\ref{fig:overview}); it is therefore complementary to work on better rankers rather than an alternative to it. Its core operation is \emph{deduplication by merging}: the padded ranges of all selected spans that touch or overlap are merged into a single passage, and the passages are emitted verbatim in document order, so every token of the source is paid for at most once and the cost of a new span is the number of tokens it actually adds. Its second operation aligns the padding to sentence boundaries. Spans are admitted in rank order under the exact downstream token count, measured on the merged context. Neither operation requires training, and both run on the CPU before the model is called.
+Under a budget, packing has a value model and a cost model: the ranker estimates what each unit is worth, and the packer decides what it costs. Work on compression has improved the value model; standard packing gets the cost model wrong, charging every chunk in full even when part of its text is already in the context. \spk{} is a training-free, plug-and-play packing stage that corrects the cost model and leaves the value model to any ranker (Figure~\ref{fig:overview}), so it complements better rankers. It merges the padded ranges of selected spans that touch or overlap and emits them verbatim in document order, so every source token is paid for at most once; it aligns padding to sentence boundaries; and it admits spans under the exact downstream token count, all on the CPU before the model is called.
 
-Because \spk{} changes only the packing step, our evaluation holds everything else fixed: all methods share the prompt wrapper, the model, greedy decoding, the scorer and a budget counted with the downstream tokenizer, and all span-based methods share the candidate spans, so the difference between two packers with the same ranker is the difference in how they build the context. The packer was designed on a development split built from LongBench-E without any LongBench test question, and then applied unchanged to four instruction models from 7B to 32B parameters, four off-the-shelf rankers and three budgets; we report paired bootstrap tests. Our contributions are:
+Because \spk{} changes only the packing step, all methods share the prompt, model, decoding, scorer and exactly counted budget, and the packer, designed on a development split disjoint from the LongBench test set, is applied unchanged to four models from 7B to 32B parameters, four rankers and three budgets. Our contributions are:
 
 \begin{itemize}
-\item \textbf{A diagnosis of packing waste.} On LongBench, standard retrieval-style packing spends 15--29\% of the budget on duplicated text and cuts 94\% of its pieces mid-sentence; the waste is created by the packing step, so removing it helps every ranker we test (Table~\ref{tab:diag} and Section~\ref{sec:agnostic}).
-\item \textbf{A plug-and-play packer.} \spk{} is a training-free packing stage that can follow any ranker: it merges overlapping ranges so that no text is paid for twice, reducing duplication to 1.1--1.5\% and raising answer coverage by 3.9--4.7 points, and it adds 0.4\,s of single-core CPU time per instance; with its BGE-small ranker it builds a context about 40$\times$ faster than LongLLMLingua (Section~\ref{sec:method} and Appendix~\ref{sec:cost}).
-\item \textbf{A controlled evaluation.} \spk{} outperforms chunk packing with the same ranker in all 48 ranker--model--budget settings (four rankers, four models from 7B to 32B parameters, three budgets), by 1.9--3.7 F1 pooled over models with every interval excluding zero. With an off-the-shelf reranker it is the best compressed method at every model and budget of Table~\ref{tab:main}, and at 1,024 tokens it is above LlamaIndex's sentence-window and auto-merging retrievers, LongLLMLingua, LLMLingua-2 and four trained compressors (Provence, RECOMP, EXIT, CPC) on every model tested (Tables~\ref{tab:main} and~\ref{tab:trained}). With one sixth of the tokens it scores above the full context on all four models, cutting the per-request KV cache about sixfold, and the gains carry over to all eleven query-bearing LongBench tasks and to book-length InfiniteBench contexts (Appendices~\ref{sec:extra}, \ref{sec:infbench} and~\ref{sec:scale}).
-\item \textbf{An analysis of why it works.} An ablation with a fixed ranker shows that deduplication is the active ingredient: removing merging lowers F1 on every model (by 0.78 to 1.89), more than removing sentence-aligned padding, and a generic redundancy-aware selector (MMR) stays below \spk{} on every model; instances with more duplication benefit more (Section~\ref{sec:components}).
+\item \textbf{A diagnosis and a fix.} Standard packing spends 15--29\% of the budget on duplicated text; \spk{} removes this waste without training, reducing duplication to 1.1--1.5\% and raising answer coverage by 3.9--4.7 points at 0.4\,s of single-core CPU time per instance (Table~\ref{tab:diag}, Section~\ref{sec:method} and Appendix~\ref{sec:cost}).
+\item \textbf{A controlled evaluation.} \spk{} outperforms chunk packing with the same ranker in all 48 ranker--model--budget settings, by 1.9--3.7 F1 pooled over models with every interval excluding zero. With an off-the-shelf reranker it is the best compressed method at every model and budget of Table~\ref{tab:main}, outperforms four trained compressors at 1,024 tokens (Table~\ref{tab:trained}) and, with one sixth of the tokens, scores above the full context on all four models; the gains carry over to all eleven query-bearing LongBench tasks and to book-length InfiniteBench contexts (Appendix~\ref{app:general}).
+\item \textbf{An analysis of why it works.} With the ranker fixed, removing merging lowers F1 on every model (by 0.78 to 1.89), more than removing sentence-aligned padding, and MMR re-ranking stays below \spk{} on every model; instances with more duplication benefit more (Section~\ref{sec:components}).
 \end{itemize}
 
 \begin{figure*}[t]
@@ -235,31 +232,33 @@ Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \text
 \label{tab:trained}
 \end{table}
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{8pt}
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lccccc}
 \toprule
-1,024 tokens & Qwen2.5-7B & Llama-3.1-8B & Qwen2.5-14B & Qwen2.5-32B & Dup.\ (\%) \\
+1,024 tokens & \shortstack{Qwen\\7B} & \shortstack{Llama\\8B} & \shortstack{Qwen\\14B} & \shortstack{Qwen\\32B} & \shortstack{Dup.\\(\%)} \\
 \midrule
 \multicolumn{6}{l}{\textit{Baseline and controls}} \\
-Chunk packing & 38.85 ($-$1.91) & 38.99 ($-$2.68) & 42.34 ($-$2.84) & 42.40 ($-$3.88) & 22.8 \\
-MMR re-ranking & 40.22 ($-$0.54) & 39.95 ($-$1.72) & 43.21 ($-$1.97) & 43.50 ($-$2.78) & 8.7 \\
-Skip overlaps & 39.53 ($-$1.23) & 40.26 ($-$1.41) & 44.24 ($-$0.94) & 43.90 ($-$2.38) & 1.2 \\
+Chunk packing & 38.85 & 38.99 & 42.34 & 42.40 & 22.8 \\
+MMR re-ranking & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
+Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 \midrule
 \multicolumn{6}{l}{\textit{\spk{} with one operation removed}} \\
-\ w/o sentence padding & 40.52 ($-$0.24) & 41.05 ($-$0.62) & 44.75 ($-$0.43) & 45.57 ($-$0.71) & 1.2 \\
-\ w/o merging & 39.98 ($-$0.78) & 40.10 ($-$1.57) & 43.32 ($-$1.86) & 44.39 ($-$1.89) & 19.7 \\
-\ w/o backfilling & 40.78 (+0.02) & 41.24 ($-$0.43) & 44.84 ($-$0.34) & 45.86 ($-$0.42) & 1.3 \\
-\ w/o document order & 39.96 ($-$0.80) & 41.01 ($-$0.66) & 45.18 (0.00) & 45.31 ($-$0.97) & 1.3 \\
+\ w/o sentence padding & 40.52 & 41.05 & 44.75 & 45.57 & 1.2 \\
+\ w/o merging & 39.98 & 40.10 & 43.32 & 44.39 & 19.7 \\
+\ w/o backfilling & 40.78 & 41.24 & 44.84 & 45.86 & 1.3 \\
+\ w/o document order & 39.96 & 41.01 & 45.18 & 45.31 & 1.3 \\
 \midrule
 \spk{} & 40.76 & 41.67 & 45.18 & 46.28 & 1.3 \\
 \bottomrule
 \end{tabular}
-\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. Parentheses: difference to \spk{}. Dup.: duplicated share of the context. Chunk packing is the BGE-small baseline of Table~\ref{tab:main}.}
+\end{adjustbox}
+\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. Dup.: duplicated share of the context. Chunk packing is the BGE-small baseline of Table~\ref{tab:main}.}
 \label{tab:components}
-\end{table*}
+\end{table}
 
 \subsection{Setup}
 \label{sec:setup}
