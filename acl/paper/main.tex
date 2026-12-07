@@ -104,6 +104,29 @@ Extractive summarisation casts sentence selection under a length limit as budget
 LongBench \citep{bai2023longbench} and later benchmarks \citep{hsieh2024ruler,yen2025helmet,bai2025longbenchv2} evaluate long-context models, which under-use evidence in the middle of long inputs \citep{liu2024lost}; whether retrieval or the full context works better depends on the model and the amount of retrieved text \citep{li2024selfroute,jin2025longcontext,yu2024oprag}. KV-cache methods evict, merge or quantise cached states during generation \citep{xiao2023streamingllm,zhang2023h2o,li2024snapkv,liu2024kivi}; \spk{} instead shortens the input before prefill.
 
 % =====================================================================
+% =====================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{Problem Setting}
+Given a question $q$ and a long context $C$, we construct $\hat C$ with $|\hat C|_{\tau}\le B$, where $|\cdot|_{\tau}$ counts tokens with the tokenizer $\tau$ of the downstream model. A fixed prompt wrapper keeps the task instruction and question unchanged; only the context slot is replaced by $\hat C$. Because the budget is defined in downstream tokens, every method is held to exactly the same constraint for each model.
+
+\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. A packer chooses a set $S$ of spans, and standard packing and \spk{} differ only in the cost they charge for it:
+\begin{equation}
+\begin{aligned}
+c_{\text{chunk}}(S)&=\textstyle\sum_{s\in S}|I(s)|_\tau,\\
+c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
+\end{aligned}
+\label{eq:cost}
+\end{equation}
+Standard packing renders each selected chunk separately, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and pays for every token once. Choosing $S$ to maximise the covered evidence subject to $c_{\text{dedup}}(S)\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the budget share lost to the per-chunk cost is the duplication rate in Table~\ref{tab:diag}.
+
+\subsection{Candidate Spans}
+The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. All span-based methods in our comparison use the same candidate spans.
+
+\subsection{Rankers}
+\spk{} accepts any function that scores spans against $q$. We use five off-the-shelf rankers: a \emph{lexical} ranker (BM25 and TF-IDF), two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} of the lexical and BGE-small scores, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}). The top 60 spans form the priority list $P$, and the packer is the same for every ranker.
+
 \begin{table*}[t]
 \centering
 \small
@@ -146,29 +169,6 @@ Hybrid + \spk{} & 36.74 & 40.64 & 43.60 & 36.44 & 40.98 & 42.78 & 40.44 & 44.32 
 \caption{Complete results grid: macro F1 on the 1,150 LongBench QA instances for every method, model and exact budget. The full-context reference reads up to 30K tokens and does not depend on the budget. $^\ddagger$Qwen2.5-32B uses the official AWQ 4-bit release (Appendix~\ref{sec:scale}). The two indented rows apply LangChain's document transformers to the BGE-small chunks. Bold: best compressed result in each column; underlined: second best. \spk{} is a packer and can follow any ranker: each \spk{} row pairs the same packer with the ranker of the corresponding chunk-packing row, so the two rows differ only in packing. Per-task scores are in Appendix~\ref{app:pertask}. Trained compressors are compared in Table~\ref{tab:trained}. }
 \label{tab:main}
 \end{table*}
-
-% =====================================================================
-\section{Method}
-\label{sec:method}
-
-\subsection{Problem Setting}
-Given a question $q$ and a long context $C$, we construct $\hat C$ with $|\hat C|_{\tau}\le B$, where $|\cdot|_{\tau}$ counts tokens with the tokenizer $\tau$ of the downstream model. A fixed prompt wrapper keeps the task instruction and question unchanged; only the context slot is replaced by $\hat C$. Because the budget is defined in downstream tokens, every method is held to exactly the same constraint for each model.
-
-\paragraph{Packing as budgeted coverage.} Each candidate span $s$ covers an interval $I(s)$ of the document. A packer chooses a set $S$ of spans, and standard packing and \spk{} differ only in the cost they charge for it:
-\begin{equation}
-\begin{aligned}
-c_{\text{chunk}}(S)&=\textstyle\sum_{s\in S}|I(s)|_\tau,\\
-c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
-\end{aligned}
-\label{eq:cost}
-\end{equation}
-Standard packing renders each selected chunk separately, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and pays for every token once. Choosing $S$ to maximise the covered evidence subject to $c_{\text{dedup}}(S)\le B$ is an instance of budgeted maximum coverage \citep{khuller1999budgeted}, in which the ranker supplies the value model and the packer the cost model. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain adds to that of a better ranker (Section~\ref{sec:agnostic}); the budget share lost to the per-chunk cost is the duplication rate in Table~\ref{tab:diag}.
-
-\subsection{Candidate Spans}
-The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. All span-based methods in our comparison use the same candidate spans.
-
-\subsection{Rankers}
-\spk{} accepts any function that scores spans against $q$. We use five off-the-shelf rankers: a \emph{lexical} ranker (BM25 and TF-IDF), two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} of the lexical and BGE-small scores, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}). The top 60 spans form the priority list $P$, and the packer is the same for every ranker.
 
 \begin{table*}[t]
 \centering
