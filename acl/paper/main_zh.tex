@@ -100,7 +100,7 @@ Selective Context 删除自信息量低的词汇单元 \citep{li2023selectivecon
 检索增强生成用稀疏 \citep{robertson2009probabilistic} 或稠密 \citep{karpukhin2020dense,xiao2023cpack} 检索器对段落排序，并拼接排名靠前的结果 \citep{lewis2020retrieval,izacard2021leveraging}。多跳检索 \citep{xiong2021answering,trivedi2023interleaving}、更好的检索器与索引 \citep{mangla2026upgrade} 以及切块方法 \citep{chen2024densex,duarte2024lumberchunker,sarthi2024raptor,zhao2026qeschunker,bennani2026chunking} 决定\emph{选哪些}单元以及单元是什么；我们研究的是在精确预算下如何把选中的单元变成上下文。另一些系统检索更长的单元 \citep{jiang2024longrag}，用相邻切块或父切块扩展检索结果、有时再加以合并 \citep{lim2025macrag,nainwani2025search,rastogi2026qasc,langlois2026scar,eibich2024aragog}，或按原文顺序排列切块 \citep{yu2024oprag}；\citet{bala2026recall} 指出，标准答案能否保留到打包后的上下文中，在检索召回之外还能解释准确率。这些工作把合并或排序内置在检索架构里；我们则固定排序，单独考察打包的成本。
 
 \paragraph{预算下的冗余。}
-抽取式摘要把长度限制下的句子选择建模为预算最大覆盖，并在目标函数中处理冗余 \citep{mcdonald2007study,lin2010multi,lin2011class}；考虑冗余的选择方法会惩罚与已选内容相似的切块 \citep{carbonell1998mmr,peng2025adagres,khurshid2026bubble}。已有部署经验指出重叠切块会浪费提示预算 \citep{sundar2026overlap}，也有工作对 RAG 语料中逐字节相同的切块做了去重 \citep{bytedup2026}。\spk{} 保留选择的价值，改变的是它的成本：我们测量的重复是逐字的，因此合并能去掉它而不丢弃任何新文字。据我们所知，标准打包在单个长上下文内部花在重复文字上的预算比例，以及它对准确率的影响，此前尚未被量化。
+抽取式摘要把长度限制下的句子选择建模为预算最大覆盖，并在目标函数中处理冗余 \citep{mcdonald2007study,lin2010multi,lin2011class}；考虑冗余的选择方法会惩罚与已选内容相似的切块 \citep{carbonell1998mmr,peng2025adagres,khurshid2026bubble}。已有部署经验指出重叠切块会浪费提示预算 \citep{sundar2026overlap}，也有工作对 RAG 语料中逐字节相同的切块做了去重 \citep{bytedup2026}。\spk{} 保留选择的价值，改变的是它的成本：我们测量的重复是逐字的，因此合并能去掉它而不丢弃任何新文字。据我们所知，标准打包在单个长上下文内部输出的 token 中有多少是重复文字，以及它对准确率的影响，此前尚未被量化。
 
 \paragraph{长上下文评测与 KV 缓存压缩。}
 LongBench \citep{bai2023longbench} 及后续基准 \citep{hsieh2024ruler,yen2025helmet,bai2025longbenchv2} 评测长上下文模型，而模型对位于长输入中间的证据利用不足 \citep{liu2024lost}；检索与读取完整上下文孰优孰劣，取决于模型以及检索文本的多少 \citep{li2024selfroute,jin2025longcontext,yu2024oprag}。KV 缓存方法在生成过程中淘汰、合并或量化缓存的状态 \citep{xiao2023streamingllm,zhang2023h2o,li2024snapkv,liu2024kivi}；\spk{} 则是在预填充之前缩短输入。
@@ -113,7 +113,7 @@ LongBench \citep{bai2023longbench} 及后续基准 \citep{hsieh2024ruler,yen2025
 \subsection{问题设定}
 给定问题 $q$ 和长上下文 $C$，我们构造满足 $|\hat C|_{\tau}\le B$ 的 $\hat C$，其中 $|\cdot|_{\tau}$ 表示用下游模型的分词器 $\tau$ 计算的 token 数。固定的提示模板保持任务指令和问题不变，只把上下文部分替换为 $\hat C$。由于预算以下游 token 定义，对每个模型，所有方法都受到完全相同的约束。预算的“精确”指每个上下文都用 $\tau$ 计量；它是一个硬上限，上下文可以略短于它。
 
-\paragraph{把打包看作有预算的覆盖问题。} 每个候选片段 $s$ 覆盖文档中的一个区间 $I(s)$。打包器选择一组片段 $S$，标准打包与 \spk{} 最根本的区别在于为它计入的代价：
+\paragraph{打包的成本。} 每个候选片段 $s$ 覆盖文档中的一个区间 $I(s)$。打包器选择一组片段 $S$，标准打包与 \spk{} 最根本的区别在于为它计入的代价：
 \begin{equation}
 \begin{aligned}
 c_{\text{chunk}}(S)&=\textstyle\sum_{s\in S}|I(s)|_\tau,\\
@@ -285,7 +285,7 @@ MMR 重排序 & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
 
 \subsection{与已发表系统和需要训练的压缩器的比较}
 \label{sec:external}
-配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，正是表~\ref{tab:diag} 测得的浪费。LangChain 的两个文档变换器（调整切块顺序，或删除几乎重复的切块）在 1,024 token 时对切块打包的改变不超过 0.86 F1，而使用同一 BGE-small 排序器的 \spk{} 在每个模型上都比两者高 1.55 到 3.94 F1。在表~\ref{tab:trained} 中，四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1。也就是说，无需任何针对压缩的训练，只要修正成本模型，现成的排序器就能超过专门为此训练的压缩器，即使排序器比 Provence 的剪枝模型还小（BGE-large，3.35 亿对 4.35 亿参数）。
+配合重排序器的 \spk{} 在表~\ref{tab:main} 的每一列中都是最好的压缩结果。在 1,024 token 下合并四个模型，它比 LlamaIndex 的句子窗口检索器和自动合并检索器分别高 6.3 和 4.6 F1，比 LongLLMLingua 高 5.2，比 token 级的 LLMLingua-2 高 17.8；LlamaIndex 的两种检索器把预算花在了重叠的窗口和整块父节点上，与表~\ref{tab:diag} 测得的是同一类浪费。LangChain 的两个文档变换器（调整切块顺序，或删除几乎重复的切块）在 1,024 token 时对切块打包的改变不超过 0.86 F1，而使用同一 BGE-small 排序器的 \spk{} 在每个模型上都比两者高 1.55 到 3.94 F1。在表~\ref{tab:trained} 中，四种需要训练的压缩器在每个模型上都低于配合 BGE-large 或重排序器的 \spk{}；配合重排序器的 \spk{} 合并后比最强的 CPC 高 0.91 F1。也就是说，无需任何针对压缩的训练，只要修正成本模型，现成的排序器就能超过专门为此训练的压缩器，即使排序器比 Provence 的剪枝模型还小（BGE-large，3.35 亿对 4.35 亿参数）。
 
 \subsection{把 \spk{} 放进 RAG 管线}
 \label{sec:plugin}
@@ -428,7 +428,7 @@ BGE 切块 & 36.58 & 37.44 & 36.81 & 40.15 \\
 完整上下文（30K） & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \bottomrule
 \end{tabular}}
-\caption{InfiniteBench 的 En.QA 和 En.MC \citep{zhang2024infinitebench}（基于超过 15 万 token 的小说的 580 个问题），取问答 F1 与选择题准确率的平均。\spk{} 沿用在 LongBench 上确定的设置。}
+\caption{InfiniteBench 的 En.QA 和 En.MC \citep{zhang2024infinitebench}（基于超过 15 万 token 的小说的 580 个问题），取问答 F1 与选择题准确率的平均。\spk{} 沿用在开发集上确定的设置。}
 \label{tab:infbench}
 \end{table}
 
