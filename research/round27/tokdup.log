@@ -1,0 +1,12 @@
+0 {'chunk': 913, 'union': 609, 'dp': 1006, 'src_chunk': 563, 'src_dp': 929, 'src_dp_new': 458, 'src_lost': 92, 'nwin': 7, 'nmerged': 4}
+100 {'chunk': 950, 'union': 684, 'dp': 1013, 'src_chunk': 566, 'src_dp': 832, 'src_dp_new': 315, 'src_lost': 49, 'nwin': 7, 'nmerged': 3}
+200 {'chunk': 983, 'union': 516, 'dp': 972, 'src_chunk': 352, 'src_dp': 679, 'src_dp_new': 327, 'src_lost': 0, 'nwin': 6, 'nmerged': 2}
+300 {'chunk': 999, 'union': 593, 'dp': 981, 'src_chunk': 544, 'src_dp': 869, 'src_dp_new': 338, 'src_lost': 13, 'nwin': 8, 'nmerged': 4}
+400 {'chunk': 975, 'union': 841, 'dp': 992, 'src_chunk': 640, 'src_dp': 744, 'src_dp_new': 221, 'src_lost': 117, 'nwin': 6, 'nmerged': 4}
+500 {'chunk': 942, 'union': 627, 'dp': 992, 'src_chunk': 512, 'src_dp': 826, 'src_dp_new': 408, 'src_lost': 94, 'nwin': 6, 'nmerged': 3}
+600 {'chunk': 990, 'union': 617, 'dp': 995, 'src_chunk': 448, 'src_dp': 805, 'src_dp_new': 391, 'src_lost': 34, 'nwin': 6, 'nmerged': 3}
+700 {'chunk': 920, 'union': 777, 'dp': 985, 'src_chunk': 512, 'src_dp': 655, 'src_dp_new': 261, 'src_lost': 118, 'nwin': 5, 'nmerged': 4}
+800 {'chunk': 944, 'union': 827, 'dp': 997, 'src_chunk': 672, 'src_dp': 814, 'src_dp_new': 259, 'src_lost': 117, 'nwin': 7, 'nmerged': 6}
+900 {'chunk': 944, 'union': 339, 'dp': 959, 'src_chunk': 256, 'src_dp': 744, 'src_dp_new': 488, 'src_lost': 0, 'nwin': 6, 'nmerged': 1}
+1000 {'chunk': 990, 'union': 787, 'dp': 975, 'src_chunk': 736, 'src_dp': 912, 'src_dp_new': 257, 'src_lost': 81, 'nwin': 8, 'nmerged': 6}
+1100 {'chunk': 1002, 'union': 1002, 'dp': 994, 'src_chunk': 928, 'src_dp': 914, 'src_dp_new': 189, 'src_lost': 203, 'nwin': 9, 'nmerged': 9}
