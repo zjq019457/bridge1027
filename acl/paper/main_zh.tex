@@ -2,10 +2,10 @@
 \documentclass[11pt]{article}
 \usepackage[review]{acl}
 \usepackage[UTF8,scheme=plain]{ctex}
-\usepackage{times}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
 \usepackage{latexsym}
 \usepackage{microtype}
-\usepackage{inconsolata}
+\setmonofont{Inconsolatazi4-Regular.otf}
 \usepackage{graphicx}
 \usepackage{adjustbox}
 \usepackage{booktabs}
@@ -43,7 +43,7 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_summary.pdf}
-\caption{Qwen2.5-32B 在 LongBench 问答（1,150 个样本）上、精确 token 预算下的宏平均 F1，对比表~\ref{tab:main} 中每一类方法的代表。重排序器 + \spk{} 在每档预算下都是表~\ref{tab:main} 中最好的压缩方法，比使用同一重排序器的切块打包高 2.2--2.3 F1；在 2,048 token（约为 1.25 万 token 平均提示长度的六分之一）下，它比读取 3 万 token 的完整上下文高 2.7 F1。全部四个模型的结果见表~\ref{tab:main}。}
+\caption{Qwen2.5-32B 在 LongBench 问答（1,150 个样本）上、精确 token 预算下的宏平均 F1，对比表~\ref{tab:main} 中每一类方法的代表，表~\ref{tab:main} 给出全部四个模型。重排序器 + \spk{} 在每档预算下都是该表中最好的压缩方法，比使用同一重排序器的切块打包高 2.2--2.3 F1；在 2,048 token（约为 1.25 万 token 平均提示长度的六分之一）下，它比读取 3 万 token 的完整上下文高 2.7 F1。}
 \label{fig:summary}
 \end{figure}
 
@@ -230,7 +230,7 @@ CPC & 7.2B & 42.03 & 42.97 & 45.62 & 46.42 & 44.26 \\
 \multicolumn{7}{l}{\textit{\spk{} 配合以下排序器（无需训练）}} \\
 BGE-small & 33M & 40.76 & 41.67 & 45.18 & 46.28 & 43.47 \\
 BGE-large & 335M & \underline{42.28} & \underline{43.98} & \underline{46.23} & \underline{46.52} & \underline{44.75} \\
-Reranker & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{47.32} & \textbf{45.17} \\
+重排序器 & 33M + 568M & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} & \textbf{47.32} & \textbf{45.17} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

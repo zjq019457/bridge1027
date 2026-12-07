@@ -43,7 +43,7 @@ h, l = ax.get_legend_handles_labels()
 order = [len(h) - 1] + list(range(len(h) - 1))      # ours first
 fig.legend([h[i] for i in order], [l[i] for i in order], fontsize=5.9, loc="lower center", ncol=2,
            frameon=False, handlelength=2.4, columnspacing=1.0, labelspacing=0.35)
-fig.tight_layout(pad=0.25, rect=(0, 0.21, 1, 1))
+fig.tight_layout(pad=0.25, rect=(0, 0.165, 1, 1))
 fig.savefig("fig_summary.pdf")
 fig.savefig("fig_summary.png", dpi=300)
 print("ok")
