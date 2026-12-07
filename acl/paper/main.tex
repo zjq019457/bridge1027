@@ -119,7 +119,7 @@ c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
 \end{aligned}
 \label{eq:cost}
 \end{equation}
-Standard packing renders each selected chunk separately, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and pays for every token once. This view relates packing to budgeted maximum coverage \citep{khuller1999budgeted}, with the ranker as the value model and the packer as the cost model, but \spk{} does not optimise a coverage objective: it scans the candidates in the ranker's priority order and admits a span if the merged, serialised context, including passage separators, still fits within $B$ tokens under $\tau$. A span that overlaps selected evidence thus costs only the text it adds, and the budget it saves is spent on further spans. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain adds to that of a better ranker (Section~\ref{sec:agnostic}).
+Standard packing renders each selected chunk separately, so text in overlapping intervals is paid for once per chunk; \spk{} renders the union and pays for every token at most once. This view relates packing to budgeted maximum coverage \citep{khuller1999budgeted}, with the ranker as the value model and the packer as the cost model, but \spk{} does not optimise a coverage objective: it scans the candidates in the ranker's priority order and admits a span if the merged, serialised context, including passage separators, still fits within $B$ tokens under $\tau$. A span that overlaps selected evidence thus costs only the text it adds, and the budget it saves is spent on further spans. \spk{} corrects the cost model and leaves the ranking unchanged, so its gain persists with a better ranker (Section~\ref{sec:agnostic}).
 
 \subsection{Candidate Spans}
 The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. Within each paired comparison of Table~\ref{tab:main}, both packers receive the same ranked candidate spans.
@@ -259,7 +259,7 @@ Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. Dup.: duplicated share of the context. Chunk packing is the BGE-small baseline of Table~\ref{tab:main}.}
+\caption{Ablation with a fixed BGE ranking (1,024 tokens, macro F1). MMR re-ranking and skipping overlapping chunks are redundancy-aware variants of chunk packing. Dup.: as in Table~\ref{tab:diag}. Chunk packing is the BGE-small baseline of Table~\ref{tab:main}.}
 \label{tab:components}
 \end{table}
 
@@ -296,7 +296,7 @@ To find which operation produces the gain, we remove one operation at a time fro
 
 \paragraph{Avoiding duplication is not enough.} If duplication is the problem, one could avoid it without merging. Four such variants, all with the BGE-small ranking, stay below \spk{} on every model at 1,024 tokens, and the two in Table~\ref{tab:main} also at 2,048 tokens. Non-overlapping 64-token chunks without padding contain no duplication by construction, but each chunk is cut at a fixed length and loses the text around it; at 1,024 and 2,048 tokens \spk{} leads them on every model, by 1.13--2.73 F1 (Table~\ref{tab:main}). Non-overlapping sentence-aligned chunks also avoid mid-sentence cuts and recover part of the gain, as the diagnosis predicts, but at 1,024 and 2,048 tokens \spk{} still leads on every model, by 0.31--2.21 F1. Skipping chunks that overlap an already selected one removes duplication (1.2\%) but discards the new text of every overlapping chunk, and MMR re-ranking \citep{carbonell1998mmr} penalises similar chunks but still leaves 8.7\% of the context duplicated (Table~\ref{tab:components}). Each variant either discards text to avoid paying twice or still pays twice; merging removes the duplicated copy and keeps all the new text.
 
-\paragraph{More duplication, larger gain.} Splitting the test instances into thirds by the duplication rate of their chunk-packed context (Appendix~\ref{app:mechanism}), the answer-coverage gain of \spk{} grows with duplication at 512 and 1,024 tokens on both models tested: 5.7--8.1 points in the most redundant third, against 1.0--2.3 in the least redundant third. \spk{} improves answer coverage in every third, model and budget, and even in the least redundant third it improves F1 at 1,024 and 2,048 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics.
+\paragraph{More duplication, larger gain.} Splitting the test instances into thirds by the duplication rate of their chunk-packed context (Appendix~\ref{app:mechanism}), the answer-coverage gain of \spk{} grows with duplication at 512 and 1,024 tokens on both models tested: 5.7--8.1 points in the most redundant third, against 1.0--2.3 in the least redundant third. \spk{} improves answer coverage in every third, model and budget, and even in the least redundant third it improves F1 at 1,024 and 2,048 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics, and Appendix~\ref{app:robust} gives robustness checks.
 
 \subsection{Generality and cost}
 \label{sec:general}
@@ -368,7 +368,7 @@ Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor
 \section{Experimental Details}
 \label{app:setup}
 
-\paragraph{Data.} All English single- and multi-document QA tasks of LongBench \citep{bai2023longbench}: Qasper \citep{dasigi2021qasper} (200), MultiFieldQA-en (150), HotpotQA \citep{yang2018hotpotqa} (200), 2WikiMultihopQA \citep{ho2020constructing} (200), MuSiQue \citep{trivedi2022musique} (200) and NarrativeQA \citep{kocisky2018narrativeqa} (200), 1,150 instances. We report LongBench's F1 and the macro average over the six tasks; ``MH'' averages the three multi-hop tasks.
+\paragraph{Data.} All English single- and multi-document QA tasks of LongBench \citep{bai2023longbench}: Qasper \citep{dasigi2021qasper} (200), MultiFieldQA-en (150), HotpotQA \citep{yang2018hotpotqa} (200), 2WikiMultihopQA \citep{ho2020constructing} (200), MuSiQue \citep{trivedi2022musique} (200) and NarrativeQA \citep{kocisky2018narrativeqa} (200), 1,150 instances. We report LongBench's F1 and the macro average over the six tasks.
 
 \paragraph{Models and decoding.} Qwen2.5-7B-Instruct, Qwen2.5-14B-Instruct \citep{qwen2025qwen25} and Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} in bfloat16, and Qwen2.5-32B-Instruct in its official AWQ 4-bit release (Appendix~\ref{sec:scale}), all with vLLM, LongBench's task prompts inside each model's chat template, greedy decoding and LongBench's per-task output lengths. Each model reads contexts packed with its own tokenizer: Llama-3.1 with the Llama tokenizer, and the 14B and 32B models with the Qwen tokenizer they share with the 7B model.
 
@@ -802,6 +802,6 @@ LangChain splitter 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \t
 \label{tab:pluginall}
 \end{table}
 
-Table~\ref{tab:pluginall} gives the RAG pipelines of Section~\ref{sec:plugin} at the other two budgets. Merging raises F1 in 14 of the 16 settings, by up to 2.54 F1, and in all eight at 2,048 tokens, the budget at which the expanded units overlap most.
+Table~\ref{tab:pluginall} gives the RAG pipelines of Section~\ref{sec:plugin} at the other two budgets. Merging raises F1 in 14 of the 16 settings, by up to 2.54 F1, and in all eight at 2,048 tokens.
 
 \end{document}

@@ -121,7 +121,7 @@ c_{\text{dedup}}(S)&=\bigl|\textstyle\bigcup_{s\in S} I(s)\bigr|_\tau .
 \end{aligned}
 \label{eq:cost}
 \end{equation}
-标准打包把每个选中的块分别输出，因此重叠区间里的文字在每个块中都被付费一次；\spk{} 输出区间的并集，每个 token 只付费一次。这一视角把打包与有预算的最大覆盖问题 \citep{khuller1999budgeted} 联系起来：排序器提供价值模型，打包器提供代价模型。但 \spk{} 并不优化覆盖目标：它按排序器给出的优先顺序扫描候选片段，若合并并序列化后的上下文（含段落分隔符）按 $\tau$ 计仍不超过 $B$ 个 token，就纳入该片段。与已选证据重叠的片段因此只需支付它新增的文字，省下的预算用来纳入更多片段。\spk{} 修正了代价模型而不改变排序，因此它的提升可以叠加在更好的排序器之上（第~\ref{sec:agnostic} 节）。
+标准打包把每个选中的块分别输出，因此重叠区间里的文字在每个块中都被付费一次；\spk{} 输出区间的并集，每个 token 至多付费一次。这一视角把打包与有预算的最大覆盖问题 \citep{khuller1999budgeted} 联系起来：排序器提供价值模型，打包器提供代价模型。但 \spk{} 并不优化覆盖目标：它按排序器给出的优先顺序扫描候选片段，若合并并序列化后的上下文（含段落分隔符）按 $\tau$ 计仍不超过 $B$ 个 token，就纳入该片段。与已选证据重叠的片段因此只需支付它新增的文字，省下的预算用来纳入更多片段。\spk{} 修正了代价模型而不改变排序，因此换用更好的排序器后它的提升依然存在（第~\ref{sec:agnostic} 节）。
 
 \subsection{候选片段}
 上下文被切分成连续的页，每页 256 个正则 token（单词或单个标点），每页再切分成长度为 64 个正则 token、步长为 32 的候选片段；片段不跨页。正则 token 只用于定义候选单元，所有预算计量都使用 $\tau$。在表~\ref{tab:main} 的每组配对比较中，两种打包器得到的是相同的、排好序的候选片段。
@@ -261,7 +261,7 @@ MMR 重排序 & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{固定 BGE 排序的消融（1,024 token，宏平均 F1）。MMR 重排序和跳过重叠块是考虑冗余的切块打包变体。重复率：上下文中重复部分的比例。切块打包即表~\ref{tab:main} 中的 BGE-small 基线。}
+\caption{固定 BGE 排序的消融（1,024 token，宏平均 F1）。MMR 重排序和跳过重叠块是考虑冗余的切块打包变体。重复率：定义同表~\ref{tab:diag}。切块打包即表~\ref{tab:main} 中的 BGE-small 基线。}
 \label{tab:components}
 \end{table}
 
@@ -298,7 +298,7 @@ MMR 重排序 & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
 
 \paragraph{仅避免重复是不够的。}既然问题出在重复，也可以不合并、只设法避免重复。四种这样的变体（都使用 BGE-small 排序）在 1,024 token 时在每个模型上都低于 \spk{}，表~\ref{tab:main} 中的两种在 2,048 token 时也是如此。不补全的不重叠 64 token 切块在构造上没有重复，但每块都在固定长度处截断，丢掉了周围的文字；在 1,024 和 2,048 token 时，\spk{} 在每个模型上都比它高 1.13 到 2.73 F1（表~\ref{tab:main}）。不重叠的句子对齐切块还避免了在句子中间截断，拿回了一部分提升，这与我们的诊断一致，但在 1,024 和 2,048 token 时，\spk{} 仍在每个模型上更高（0.31 到 2.21 F1）。跳过与已选片段重叠的切块去掉了重复（1.2\%），但也丢掉了每个重叠切块中新增的文字；MMR 重排序 \citep{carbonell1998mmr} 惩罚相似的切块，但上下文中仍有 8.7\% 是重复的（表~\ref{tab:components}）。这些变体要么靠丢掉文字来避免重复付费，要么仍在重复付费；合并去掉的是重复的那一份，保留了全部新文字。
 
-\paragraph{重复越多，提升越大。}按切块打包上下文的重复率把测试样本三等分（附录~\ref{app:mechanism}），在 512 和 1,024 token 下，\spk{} 带来的答案覆盖率提升在两个测试模型上都随重复率增大：重复最多的三分之一样本提升 5.7 到 8.1 个百分点，重复最少的三分之一只有 1.0 到 2.3。\spk{} 在每个三分组、每个模型和每档预算上都提高了答案覆盖率；即使在重复最少的三分之一样本中，它在 1,024 和 2,048 token 下也提高了 F1。更多消融、五种排序器和上下文诊断见附录~\ref{app:ablation} 和~\ref{app:mechanism}。
+\paragraph{重复越多，提升越大。}按切块打包上下文的重复率把测试样本三等分（附录~\ref{app:mechanism}），在 512 和 1,024 token 下，\spk{} 带来的答案覆盖率提升在两个测试模型上都随重复率增大：重复最多的三分之一样本提升 5.7 到 8.1 个百分点，重复最少的三分之一只有 1.0 到 2.3。\spk{} 在每个三分组、每个模型和每档预算上都提高了答案覆盖率；即使在重复最少的三分之一样本中，它在 1,024 和 2,048 token 下也提高了 F1。更多消融、五种排序器和上下文诊断见附录~\ref{app:ablation} 和~\ref{app:mechanism}，稳健性检验见附录~\ref{app:robust}。
 
 \subsection{推广性与成本}
 \label{sec:general}
@@ -370,7 +370,7 @@ MMR 重排序 & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
 \section{实验设置细节}
 \label{app:setup}
 
-\paragraph{数据。}LongBench \citep{bai2023longbench} 中全部英文单文档和多文档问答任务：Qasper \citep{dasigi2021qasper}（200）、MultiFieldQA-en（150）、HotpotQA \citep{yang2018hotpotqa}（200）、2WikiMultihopQA \citep{ho2020constructing}（200）、MuSiQue \citep{trivedi2022musique}（200）和 NarrativeQA \citep{kocisky2018narrativeqa}（200），共 1,150 个样本。我们报告 LongBench 的 F1 以及六个任务的宏平均；“MH”表示三个多跳任务的平均。
+\paragraph{数据。}LongBench \citep{bai2023longbench} 中全部英文单文档和多文档问答任务：Qasper \citep{dasigi2021qasper}（200）、MultiFieldQA-en（150）、HotpotQA \citep{yang2018hotpotqa}（200）、2WikiMultihopQA \citep{ho2020constructing}（200）、MuSiQue \citep{trivedi2022musique}（200）和 NarrativeQA \citep{kocisky2018narrativeqa}（200），共 1,150 个样本。我们报告 LongBench 的 F1 以及六个任务的宏平均。
 
 \paragraph{模型与解码。}Qwen2.5-7B-Instruct、Qwen2.5-14B-Instruct \citep{qwen2025qwen25} 和 Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} 使用 bfloat16 精度，Qwen2.5-32B-Instruct 使用官方 AWQ 4-bit 版本（附录~\ref{sec:scale}），均在 vLLM 上运行，把 LongBench 的任务提示放入各模型的对话模板中，使用贪心解码和 LongBench 规定的各任务输出长度。每个模型读取用它自己的分词器打包的上下文：Llama-3.1 使用 Llama 分词器，14B 和 32B 模型使用与 7B 模型相同的 Qwen 分词器。
 
@@ -804,6 +804,6 @@ LangChain 切分器 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \
 \label{tab:pluginall}
 \end{table}
 
-表~\ref{tab:pluginall} 给出第~\ref{sec:plugin} 节的 RAG 管线在另外两档预算下的结果。合并在 16 个组合中的 14 个上提高了 F1，最高 2.54 F1；在扩展单元重叠最多的 2,048 token 下，8 个组合全部提高。
+表~\ref{tab:pluginall} 给出第~\ref{sec:plugin} 节的 RAG 管线在另外两档预算下的结果。合并在 16 个组合中的 14 个上提高了 F1，最高 2.54 F1；在 2,048 token 下，8 个组合全部提高。
 
 \end{document}
