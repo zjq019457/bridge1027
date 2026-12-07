@@ -79,7 +79,7 @@ $B$ & 打包器 & 重复率\,$\downarrow$ & 句末结束\,$\uparrow$ & Token 数
 
 \begin{itemize}
 \item \textbf{诊断浪费并加以修正。}标准打包输出的阅读模型 token 中有 15--31\% 重复了上下文中已有的文字；\spk{} 无需训练就消除了这种浪费，每个原文 token 只付费一次，答案覆盖率提高 3.9--4.7 个百分点，每个样本只增加 0.4 秒单核 CPU 时间（表~\ref{tab:diag}、第~\ref{sec:method} 节和附录~\ref{sec:cost}）。
-\item \textbf{严格控制的评测。}\spk{} 在全部 48 个排序器--模型--预算组合上都优于使用同一排序器的切块打包，对模型平均后领先 1.9--3.7 F1，12 个排序器--预算区间都不包含 0。配合现成的重排序器时，它在表~\ref{tab:main} 的每个模型和预算上都是最好的压缩方法，在 1,024 token 下高于四种需要训练的压缩器（表~\ref{tab:trained}），并且只用六分之一的 token 就在全部四个模型上高于完整上下文；提升还推广到 LongBench 11 个带查询任务的平均分（在段落检索上最为明显）以及整本书长度的 InfiniteBench（附录~\ref{app:general}）。
+\item \textbf{严格控制的评测。}\spk{} 在全部 48 个排序器--模型--预算组合上都优于使用同一排序器的切块打包，对模型平均后领先 1.9--3.7 F1，12 个排序器--预算区间都不包含 0。配合现成的重排序器时，它在表~\ref{tab:main} 的每个模型和预算上都是最好的压缩方法，在 1,024 token 下高于四种需要训练的压缩器（表~\ref{tab:trained}），并且只用六分之一的 token 就在全部四个模型上高于完整上下文；提升还推广到整本书长度的 InfiniteBench（附录~\ref{app:general}）。
 \item \textbf{分析有效的原因。}排序固定时，去掉合并在每个模型上都会降低 F1（0.78 到 1.89），降幅大于去掉句子对齐补全，而在 1,024 token 下，所有不合并、只设法避免重复的做法在每个模型上都低于 \spk{}；在 512 和 1,024 token 下，重复越多的样本答案覆盖率提升越大（第~\ref{sec:components} 节）。
 \end{itemize}
 
@@ -302,7 +302,7 @@ MMR 重排序 & 40.22 & 39.95 & 43.21 & 43.50 & 8.7 \\
 
 \subsection{推广性与成本}
 \label{sec:general}
-打包器无需任何修改就能推广到主实验之外。使用相同的 BGE-small 排序时，它把 LongBench 全部 11 个带查询任务的平均分在两个模型上分别提高 4.81 和 4.74 分，在新增的五个任务中，提升来自段落检索（准确率 +37.0 和 +39.5；附录~\ref{sec:extra}）。在整本书长度的 InfiniteBench 小说上，配合混合排序器（开发集上最好），即使切块打包只有 8--11\% 的上下文是重复的，它也在每个设置上都高于稠密切块打包（+0.83 到 +1.55 分），并且只用 1,024 token 就达到或超过了读取 3 万 token 的完整上下文（附录~\ref{sec:infbench}）；从 7B 到 32B 参数，它相对切块打包的提升都成立，在 1,024 和 2,048 token 下以 Qwen2.5-32B 上最大（附录~\ref{sec:scale}）。\spk{} 每个样本耗时 0.40 秒单核 CPU 时间，比切块打包多 0.13 秒，无需训练，除排序器外不占用 GPU 显存，成本约为 LongLLMLingua 的四十分之一（附录~\ref{sec:cost}）。
+打包器无需任何修改就能推广到主实验之外。在整本书长度的 InfiniteBench 小说上，配合混合排序器（开发集上最好），即使切块打包只有 8--11\% 的上下文是重复的，它也在每个设置上都高于稠密切块打包（+0.83 到 +1.55 分），并且只用 1,024 token 就达到或超过了读取 3 万 token 的完整上下文（附录~\ref{sec:infbench}）；从 7B 到 32B 参数，它相对切块打包的提升都成立，在 1,024 和 2,048 token 下以 Qwen2.5-32B 上最大（附录~\ref{sec:scale}）。\spk{} 每个样本耗时 0.40 秒单核 CPU 时间，比切块打包多 0.13 秒，无需训练，除排序器外不占用 GPU 显存，成本约为 LongLLMLingua 的四十分之一（附录~\ref{sec:cost}）。
 
 % =====================================================================
 \section{结论}
@@ -406,33 +406,6 @@ BGE 切块 & \multicolumn{2}{c}{45.93} \\
 
 \section{通用性与成本}
 \label{app:general}
-
-\subsection{问答之外的任务}
-\label{sec:extra}
-
-\begin{table}[t]
-\centering
-\small
-\setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-& \multicolumn{2}{c}{5 个新任务} & \multicolumn{2}{c}{全部 11 个任务} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-方法（1,024 token） & Qwen-14B & Llama-8B & Qwen-14B & Llama-8B \\
-\midrule
-BGE 切块 & 54.64 & 39.98 & 47.93 & 39.44 \\
-\spk{}（BGE） & 61.81 & 47.20 & \textbf{52.74} & 44.18 \\
-\spk{}（混合） & \textbf{62.56} & \textbf{49.67} & 52.61 & \textbf{44.93} \\
-\midrule
-完整上下文（30K） & 63.10 & 46.59 & 54.64 & 44.70 \\
-\bottomrule
-\end{tabular}}
-\caption{LongBench 中全部带查询的英文任务：六个问答任务，加上基于查询的摘要（QMSum）、少样本学习（TriviaQA、TREC、SAMSum）和段落检索（PassageRetrieval-en），每个任务 200 个样本。各任务使用 LongBench 的指标：QMSum 和 SAMSum 为 ROUGE-L，TREC 和 PassageRetrieval-en 为准确率，问答任务和 TriviaQA 为 F1。}
-\label{tab:extra}
-\end{table}
-
-表~\ref{tab:extra} 在不改动打包器的情况下，补充了 LongBench 中另外五个带查询的英文任务。在全部 11 个任务上，使用相同的 BGE-small 排序时，\spk{} 在 Qwen2.5-14B 和 Llama-3.1-8B 上分别比切块打包高 4.81 和 4.74 分；配合混合排序器时提升为 4.68 和 5.49，并且在 Llama-3.1-8B 上高于 3 万 token 的完整上下文（44.93 对 44.70）。在新增的五个任务上，提升来自段落检索，该任务要求找出一段摘要出自哪个段落（使用 BGE 排序时，Qwen2.5-14B 上准确率 93.6 对 56.6，Llama-3.1-8B 上 52.0 对 12.5）：重复的补全把候选段落挤出了上下文，合并则为它们腾出了空间。
 
 \subsection{第二个基准：整本书长度的上下文}
 \label{sec:infbench}
