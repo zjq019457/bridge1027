@@ -94,16 +94,13 @@ LongBench \citep{bai2023longbench} and later benchmarks \citep{hsieh2024ruler,ye
 \toprule
 $B$ & Packer & Dup.\,$\downarrow$ & Sent.\,end\,$\uparrow$ & Tokens & Ans.\,cov.\,$\uparrow$ \\
 \midrule
-\multirow{3}{*}{512} & BGE chunks & 14.7 & 6.7 & 473 & 30.4 \\
- & Pair packing & 3.0 & 6.2 & 439 & 30.0 \\
+\multirow{2}{*}{512} & BGE chunks & 14.7 & 6.7 & 473 & 30.4 \\
  & \spk{} & \textbf{1.1} & \textbf{71.1} & 500 & \textbf{34.3} \\
 \midrule
-\multirow{3}{*}{1,024} & BGE chunks & 22.8 & 6.3 & 985 & 39.0 \\
- & Pair packing & 5.4 & 6.0 & 920 & 36.9 \\
+\multirow{2}{*}{1,024} & BGE chunks & 22.8 & 6.3 & 985 & 39.0 \\
  & \spk{} & \textbf{1.3} & \textbf{69.1} & 1,015 & \textbf{43.2} \\
 \midrule
-\multirow{3}{*}{2,048} & BGE chunks & 29.1 & 6.2 & 2,010 & 45.0 \\
- & Pair packing & 7.3 & 6.1 & 1,502 & 41.2 \\
+\multirow{2}{*}{2,048} & BGE chunks & 29.1 & 6.2 & 2,010 & 45.0 \\
  & \spk{} & \textbf{1.5} & \textbf{64.1} & 2,033 & \textbf{49.7} \\
 \bottomrule
 \end{tabular}}
@@ -155,13 +152,13 @@ Hybrid + \spk{} & 36.74 & 40.64 & 43.60 & 36.44 & 40.98 & 42.78 & 40.44 & 44.32 
 \label{tab:main}
 \end{table*}
 
-We measure three kinds of waste in the contexts produced by two standard packers on the LongBench test set (Section~\ref{sec:setup}), before any model reads them (Table~\ref{tab:diag}): dense chunk packing (BGE chunks), which admits the top-ranked 64-token spans in rank order, each padded by $\pm$32 tokens, and a structured pair packer. We call each contiguous passage of a packed context a \emph{piece}.
+We measure three kinds of waste in the contexts produced by standard dense chunk packing (BGE chunks) on the LongBench test set (Section~\ref{sec:setup}), before any model reads them (Table~\ref{tab:diag}): it admits the top-ranked 64-token spans in rank order, each padded by $\pm$32 tokens. We call each contiguous passage of a packed context a \emph{piece}.
 
-\paragraph{Duplication.} We count a packed word as duplicated if the 8-word sequence it starts already appeared earlier in the same packed context. Dense chunk packing duplicates 14.7\%, 22.8\% and 29.1\% of its text at 512, 1,024 and 2,048 tokens. The cause is structural: the top-ranked candidate spans for a question are rarely spread evenly over the document; they cluster in the passages that are actually relevant, and adjacent spans overlap by construction (64-token spans with stride 32). Padding each span by $\pm$32 tokens then makes neighbouring windows overlap almost completely. LlamaIndex's sentence-window retriever pads each retrieved sentence with its neighbouring sentences in the same way (Section~\ref{sec:external}). The larger the budget, the more neighbours are admitted, and the larger the duplicated share. A structured pair packer that penalises redundancy at selection time reduces duplication but does not remove it (3--7\%), because overlap is created by the padding, not by the selection.
+\paragraph{Duplication.} We count a packed word as duplicated if the 8-word sequence it starts already appeared earlier in the same packed context. Dense chunk packing duplicates 14.7\%, 22.8\% and 29.1\% of its text at 512, 1,024 and 2,048 tokens. The cause is structural: the top-ranked candidate spans for a question are rarely spread evenly over the document; they cluster in the passages that are actually relevant, and adjacent spans overlap by construction (64-token spans with stride 32). Padding each span by $\pm$32 tokens then makes neighbouring windows overlap almost completely. The larger the budget, the more neighbours are admitted, and the larger the duplicated share. Context expansion in RAG frameworks behaves the same way: packed in rank order, LlamaIndex's sentence-window parser and neighbour-chunk expansion duplicate 10.6\% and 10.3\% of a 1,024-token context and 18.5\% and 17.8\% of a 2,048-token one (Section~\ref{sec:plugin}).
 
 \paragraph{Broken sentences.} Only about 6\% of the pieces produced by fixed-window packing end with sentence punctuation; the remaining 94\% stop mid-sentence, because a fixed window ends wherever its token count runs out.
 
-\paragraph{Unused budget.} Admitting whole fixed-size chunks leaves a remainder that no further chunk fits: on average 39 of 1,024 tokens stay unused with chunk packing, and 104 with pair packing, which stops at the first pair that does not fit.
+\paragraph{Unused budget.} Admitting whole fixed-size chunks leaves a remainder that no further chunk fits: on average 39 of 1,024 tokens stay unused with chunk packing.
 
 \paragraph{Consequence.} Each of the three effects lowers answer coverage, the share of instances whose gold answer appears in the packed context (Appendix~\ref{app:mechanism}). The packer we describe next reduces all three: with the same BGE ranking, duplication drops to 1.1--1.5\%, about two thirds of pieces end on a sentence boundary, 98--99\% of the budget is used, and answer coverage rises by 3.9--4.7 points over dense chunk packing with the same budget.
 
