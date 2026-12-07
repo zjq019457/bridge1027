@@ -28,6 +28,7 @@
 \author{Anonymous ACL submission}
 
 \newcommand{\pend}{{\color{gray}$\circ$}}
+\raggedbottom
 \begin{document}
 \maketitle
 
@@ -40,7 +41,7 @@ Answering questions about a long document under a hard token budget usually mean
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_summary.pdf}
-\caption{Macro F1 of Qwen2.5-32B on LongBench QA (1,150 instances) under exact token budgets, against representative methods from every family in Table~\ref{tab:main}. Reranker + \spk{} is the best compressed method at every budget, 2.2--2.3 F1 above chunk packing with the same reranker; at 2,048 tokens, one sixth of the 12.5K-token mean prompt, it scores 2.7 F1 above the 30K-token full-context reference. Table~\ref{tab:main} gives all four models.}
+\caption{Macro F1 of Qwen2.5-32B on LongBench QA (1,150 instances) under exact token budgets, against representative methods from every family in Table~\ref{tab:main}. Reranker + \spk{} is the best compressed method of Table~\ref{tab:main} at every budget, 2.2--2.3 F1 above chunk packing with the same reranker; at 2,048 tokens, one sixth of the 12.5K-token mean prompt, it scores 2.7 F1 above the 30K-token full-context reference. Table~\ref{tab:main} gives all four models.}
 \label{fig:summary}
 \end{figure}
 
@@ -435,11 +436,11 @@ Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel 
 \subsection{Larger models}
 \label{sec:scale}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccc}
 \toprule
 Gain (same BGE-small ranker) & 512 & 1,024 & 2,048 \\
@@ -453,18 +454,18 @@ Qwen2.5-32B (AWQ) & +2.82 & \textbf{+3.88} & \textbf{+2.93} \\
 \end{tabular}}
 \caption{Gain of \spk{} over chunk packing with the same BGE-small ranker, from 7B to 32B parameters; at 1,024 and 2,048 tokens it is largest on Qwen2.5-32B. Bottom row: macro F1 with Qwen2.5-32B; its full-context reference scores 47.79.}
 \label{tab:scale}
-\end{table}
+\end{table*}
 
 Table~\ref{tab:scale} repeats the comparison with Qwen2.5-32B-Instruct (official AWQ 4-bit release). \spk{} improves on BGE chunk packing at every scale, and at 1,024 and 2,048 tokens its gain is largest on the 32B model. At 2,048 tokens, the 32B model scores 49.01 F1 with \spk{} and BGE-small and 50.47 with the reranker, against 47.79 with the 30K-token full context; on the same GPU, generating the 1,150 answers took about 20 minutes from these contexts and about 130 minutes from the full contexts.
 
 \subsection{Cost}
 \label{sec:cost}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Method & Trained pruner & Extra model & s / inst. & Device & GPU mem. \\
@@ -480,7 +481,7 @@ LongLLMLingua & no & 8B & 21.05 & GPU & 18.4 GB \\
 \end{tabular}}
 \caption{Cost of building a 1,024-token context (100 random LongBench test instances, one at a time, one A100 to itself; \spk{} and chunk packing run on one CPU core). All methods share the same input cap, so the downstream prefill cost is bounded by the same budget; it is about 12$\times$ smaller than for the full context.}
 \label{tab:cost}
-\end{table}
+\end{table*}
 
 Table~\ref{tab:cost} measures the cost of building each context. \spk{} adds 0.40\,s of single-core CPU time to the shared BGE encoding pass, 0.13\,s more than chunk packing, and needs no training and no GPU memory beyond the 33M-parameter encoder; the reranker adds 0.16\,s and 1.3\,GB. LongLLMLingua takes 21\,s per instance and 18\,GB of GPU memory, about 40 times the cost of \spk{} with BGE-small. Every \spk{} context respects the exact budget and fills it almost completely (1,015 tokens on average vs.\ 985 for chunk packing; Table~\ref{tab:diag}).
 
@@ -597,11 +598,11 @@ Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg
 
 \paragraph{Redundancy-aware variants.} Both variants in Table~\ref{tab:components} take the 60 top-ranked spans under BGE, pad each by a fixed $\pm$32 tokens, admit them in turn while they fit, skipping any that does not, and emit them in that order. \emph{Skip overlaps} drops every chunk whose padded range overlaps one already selected. \emph{MMR re-ranking} \citep{carbonell1998mmr} orders the chunks greedily by $\lambda\,\mathrm{rel}-(1-\lambda)\max_j\mathrm{sim}_j$, with min--max-normalised ranker scores as relevance, the largest TF-IDF cosine similarity to a selected chunk as redundancy, and $\lambda=0.7$.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 Ranker & Packing & Qwen-7B & Llama-8B & Qwen-14B & Qwen-32B \\
@@ -617,18 +618,18 @@ BGE + reranker & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 \end{tabular}}
 \caption{\spk{} after rankers of increasing strength (1,024 tokens, macro F1), against BGE-small chunk packing.}
 \label{tab:rankers}
-\end{table}
+\end{table*}
 
 \paragraph{Rankers.} Table~\ref{tab:rankers} pairs \spk{} with five rankers. Even with a purely lexical ranker that uses no embeddings, \spk{} scores above dense BGE chunk packing on all three models (+1.01 pooled). Each stronger ranker raises F1 further on every model where it was run: ranker and packer contribute separately, and \spk{} turns a better ranking into a better context.
 
 \section{Mechanism Diagnostics}
 \label{app:mechanism}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 $B$ & Packer & Ans.\ cov. & Dup.\ (\%) & Sent.\ end (\%) & Tokens \\
@@ -651,7 +652,7 @@ $B$ & Packer & Ans.\ cov. & Dup.\ (\%) & Sent.\ end (\%) & Tokens \\
 \end{tabular}}
 \caption{Context diagnostics on the test set (Qwen tokenizer; ablation rows: hybrid ranker). Ans.\ cov.: share of instances whose gold answer appears in the packed context. Dup.: share of packed words that start an 8-word sequence already present. Sent.\ end: share of packed pieces that end at a sentence boundary. With the Llama tokenizer all values are within 0.6 points.}
 \label{tab:mechanism}
-\end{table}
+\end{table*}
 
 Table~\ref{tab:mechanism} gives the context statistics behind Table~\ref{tab:diag}. At every budget \spk{} contains the most gold answers, spends almost no budget on duplicates and fills the budget almost exactly; with the hybrid ranker, removing merging brings duplication back to 22.1\% and loses 2.7 points of answer coverage.
 
@@ -782,11 +783,11 @@ Reranker + \spk{} & \textbf{42.79} & \textbf{44.13} & \textbf{46.43} \\
 Table~\ref{tab:base18} adds head truncation, middle truncation and Selective Context under the same 1,024-token budget; all three stay 15--20 F1 below BGE-small + \spk{}.
 
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 & \multicolumn{2}{c}{Qwen2.5-7B} & \multicolumn{2}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
@@ -800,7 +801,7 @@ LangChain splitter 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \t
 \end{tabular}}
 \caption{RAG pipelines with and without \spk{} packing at 512 and 2,048 tokens (macro F1; 1,024 tokens: Table~\ref{tab:plugin}). Bold: above the same pipeline as is.}
 \label{tab:pluginall}
-\end{table}
+\end{table*}
 
 Table~\ref{tab:pluginall} gives the RAG pipelines of Section~\ref{sec:plugin} at the other two budgets. Merging raises F1 in 14 of the 16 settings, by up to 2.54 F1, and in all eight at 2,048 tokens.
 

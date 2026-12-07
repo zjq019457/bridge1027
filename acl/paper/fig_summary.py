@@ -1,6 +1,6 @@
 """Page-one summary figure: Qwen2.5-32B (AWQ), macro F1 vs. exact token budget on LongBench QA (1,150 instances).
 Ours: Reranker + DedupPack. Baselines: the strongest 32B method of each family in Table 2
-(chunk packing with the same reranker, sentence chunks, LlamaIndex auto-merging, two trained compressors,
+(chunk packing with the same reranker, sentence chunks, LlamaIndex auto-merging,
 LongLLMLingua) and the full-context reference. All numbers are the 32B columns of Table 2.
 The four-model version is kept as fig_summary_4models.py."""
 import matplotlib
@@ -13,8 +13,6 @@ OURS = ("Reranker + DedupPack (ours)", [44.05, 47.32, 50.47])
 BASE = [  # label, F1 at 512 / 1,024 / 2,048, colour, marker, line style
     ("Reranker + chunk packing", [41.74, 45.09, 48.15], "#D55E00", "s", "--"),
     ("Sentence chunks + BGE", [39.89, 44.34, 48.62], "#E69F00", "^", "--"),
-    ("RECOMP (trained)", [42.63, 45.93, 47.39], "#009E73", "D", "-."),
-    ("Provence (trained)", [43.66, 45.66, 45.68], "#CC79A7", "v", "-."),
     ("LlamaIndex auto-merging", [35.11, 42.52, 47.12], "#8C6D31", "P", ":"),
     ("LongLLMLingua", [35.70, 41.88, 46.03], "#7F7F7F", "X", ":"),
 ]

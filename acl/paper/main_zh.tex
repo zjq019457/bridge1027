@@ -30,6 +30,7 @@
 \author{匿名 ACL 投稿}
 
 \newcommand{\pend}{{\color{gray}$\circ$}}
+\raggedbottom
 \begin{document}
 \maketitle
 
@@ -42,7 +43,7 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_summary.pdf}
-\caption{Qwen2.5-32B 在 LongBench 问答（1,150 个样本）上、精确 token 预算下的宏平均 F1，对比表~\ref{tab:main} 中每一类方法的代表。重排序器 + \spk{} 在每档预算下都是最好的压缩方法，比使用同一重排序器的切块打包高 2.2--2.3 F1；在 2,048 token（约为 1.25 万 token 平均提示长度的六分之一）下，它比读取 3 万 token 的完整上下文高 2.7 F1。全部四个模型的结果见表~\ref{tab:main}。}
+\caption{Qwen2.5-32B 在 LongBench 问答（1,150 个样本）上、精确 token 预算下的宏平均 F1，对比表~\ref{tab:main} 中每一类方法的代表。重排序器 + \spk{} 在每档预算下都是表~\ref{tab:main} 中最好的压缩方法，比使用同一重排序器的切块打包高 2.2--2.3 F1；在 2,048 token（约为 1.25 万 token 平均提示长度的六分之一）下，它比读取 3 万 token 的完整上下文高 2.7 F1。全部四个模型的结果见表~\ref{tab:main}。}
 \label{fig:summary}
 \end{figure}
 
@@ -437,11 +438,11 @@ BGE 切块 & 36.58 & 37.44 & 36.81 & 40.15 \\
 \subsection{更大的模型}
 \label{sec:scale}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccc}
 \toprule
 提升（同一 BGE-small 排序器） & 512 & 1,024 & 2,048 \\
@@ -455,18 +456,18 @@ Qwen2.5-32B（AWQ） & +2.82 & \textbf{+3.88} & \textbf{+2.93} \\
 \end{tabular}}
 \caption{从 7B 到 32B 参数，使用同一 BGE-small 排序器时 \spk{} 相对切块打包的提升；在 1,024 和 2,048 token 下，Qwen2.5-32B 上的提升最大。最后一行：Qwen2.5-32B 的宏平均 F1；其完整上下文参考为 47.79。}
 \label{tab:scale}
-\end{table}
+\end{table*}
 
 表~\ref{tab:scale} 用 Qwen2.5-32B-Instruct（官方 AWQ 4-bit 版本）重复了这一比较。\spk{} 在每个规模上都优于 BGE 切块打包，在 1,024 和 2,048 token 下，32B 模型上的提升最大。在 2,048 token 时，32B 模型配合 \spk{} 在使用 BGE-small 排序器时得到 49.01 F1，使用重排序器时得到 50.47，而 3 万 token 的完整上下文为 47.79；在同一张 GPU 上生成 1,150 个答案，用这些上下文约需 20 分钟，用完整上下文约需 130 分钟。
 
 \subsection{成本}
 \label{sec:cost}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 方法 & 需训练剪枝/压缩模型 & 额外模型 & 秒/样本 & 设备 & 显存 \\
@@ -482,7 +483,7 @@ LongLLMLingua & 否 & 8B & 21.05 & GPU & 18.4 GB \\
 \end{tabular}}
 \caption{构建 1,024 token 上下文的成本（随机抽取 100 个 LongBench 测试样本，逐个处理，独占一块 A100；\spk{} 和切块打包在单个 CPU 核上运行）。所有方法共享同一个输入上限，因此下游模型的预填充成本受同一预算约束，约为完整上下文的十二分之一。}
 \label{tab:cost}
-\end{table}
+\end{table*}
 
 表~\ref{tab:cost} 测量了构建各上下文的成本。\spk{} 在共享的 BGE 编码之外只增加 0.40 秒单核 CPU 时间，比切块打包多 0.13 秒，除了 3,300 万参数的编码器之外，既不需要训练，也不需要额外显存；重排序器再增加 0.16 秒和 1.3 GB 显存。LongLLMLingua 每个样本需要 21 秒和 18 GB 显存，成本约为使用 BGE-small 的 \spk{} 的 40 倍。每个 \spk{} 上下文都满足精确预算，而且几乎把预算填满（平均 1,015 token，切块打包为 985；表~\ref{tab:diag}）。
 
@@ -599,11 +600,11 @@ LongLLMLingua & 否 & 8B & 21.05 & GPU & 18.4 GB \\
 
 \paragraph{考虑冗余的变体。} 表~\ref{tab:components} 中的两种变体都取 BGE 下排名前 60 的片段，每个两侧固定各补 32 个 token，依次纳入放得下的切块、跳过放不下的，并按该顺序输出。\emph{跳过重叠块}丢弃补全后区间与已选切块重叠的每个切块。\emph{MMR 重排序} \citep{carbonell1998mmr} 按 $\lambda\,\mathrm{rel}-(1-\lambda)\max_j\mathrm{sim}_j$ 贪心排列切块，其中相关性为经最小--最大归一化的排序器分数，冗余度为与已选切块的最大 TF-IDF 余弦相似度，$\lambda=0.7$。
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 排序器 & 打包 & Qwen-7B & Llama-8B & Qwen-14B & Qwen-32B \\
@@ -619,18 +620,18 @@ BGE + 重排序器 & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 \end{tabular}}
 \caption{\spk{} 接在由弱到强的排序器之后的结果（1,024 token，宏平均 F1），并与 BGE-small 切块打包对比。}
 \label{tab:rankers}
-\end{table}
+\end{table*}
 
 \paragraph{排序器。}表~\ref{tab:rankers} 将 \spk{} 与五种排序器搭配。即使只用不含任何嵌入的纯词法排序器，\spk{} 在三个模型上都高于稠密的 BGE 切块打包（合并后 +1.01）。在跑过的每个模型上，排序器越强 F1 越高：排序器和打包器各自贡献，\spk{} 能把更好的排序转化为更好的上下文。
 
 \section{机制诊断}
 \label{app:mechanism}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llcccc}
 \toprule
 $B$ & 打包器 & 答案覆盖 & 重复率（\%） & 句末结束（\%） & token 数 \\
@@ -653,7 +654,7 @@ $B$ & 打包器 & 答案覆盖 & 重复率（\%） & 句末结束（\%） & toke
 \end{tabular}}
 \caption{测试集上的上下文诊断（Qwen 分词器；消融行使用混合排序器）。答案覆盖：打包上下文中包含标准答案的样本比例。重复率：以一个已出现过的 8 词序列开头的打包词比例。句末结束：在句子边界结束的打包片段比例。使用 Llama 分词器时所有数值相差不超过 0.6。}
 \label{tab:mechanism}
-\end{table}
+\end{table*}
 
 表~\ref{tab:mechanism} 给出表~\ref{tab:diag} 背后的上下文统计。在每个预算下，\spk{} 包含的标准答案最多，几乎不把预算花在重复内容上，并且几乎恰好填满预算；在混合排序器下，去掉合并后，重复率回到 22.1\%，答案覆盖下降 2.7 个百分点。
 
@@ -784,11 +785,11 @@ BGE-large + \spk{} & \underline{42.28} & \underline{43.98} & \underline{46.23} \
 表~\ref{tab:base18} 在相同的 1,024 token 预算下补充了开头截断、中间截断和 Selective Context，三者都比 BGE-small + \spk{} 低 15--20 F1。
 
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 & \multicolumn{2}{c}{Qwen2.5-7B} & \multicolumn{2}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
@@ -802,7 +803,7 @@ LangChain 切分器 1000/200 & 32.17 $\rightarrow$ 31.81 & 41.28 $\rightarrow$ \
 \end{tabular}}
 \caption{RAG 管线在 512 和 2,048 token 下原样与换用 \spk{} 打包的对比（宏平均 F1；1,024 token 见表~\ref{tab:plugin}）。加粗：高于同一管线原样的结果。}
 \label{tab:pluginall}
-\end{table}
+\end{table*}
 
 表~\ref{tab:pluginall} 给出第~\ref{sec:plugin} 节的 RAG 管线在另外两档预算下的结果。合并在 16 个组合中的 14 个上提高了 F1，最高 2.54 F1；在 2,048 token 下，8 个组合全部提高。
 
