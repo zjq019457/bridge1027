@@ -131,7 +131,6 @@ LlamaIndex auto-merging & 31.84 & 39.30 & 40.92 & 33.23 & 39.13 & 43.52 & 34.65 
 \multicolumn{13}{l}{\textit{Other packing baselines}} \\
 Sentence chunks + BGE & 35.74 & 38.55 & 42.46 & 35.73 & 39.98 & 43.11 & 40.04 & 44.24 & 47.79 & 39.89 & 44.34 & 48.62 \\
 Non-overlapping chunks + BGE & 35.87 & 39.63 & 41.70 & 35.69 & 38.98 & 42.13 & 40.06 & 43.61 & 46.31 & 40.47 & 44.12 & 46.28 \\
-Lexical pair packing & 33.88 & 39.11 & 40.68 & 34.05 & 37.79 & 39.60 & 36.73 & 41.69 & 44.23 & 37.51 & 42.57 & 44.77 \\
 \midrule
 \multicolumn{13}{l}{\textit{Chunk packing}} \\
 BGE-small chunks & 33.05 & 38.85 & 40.98 & 33.27 & 38.99 & 40.85 & 36.27 & 42.34 & 45.29 & 37.52 & 42.40 & 46.08 \\
@@ -206,7 +205,7 @@ All packer choices---sentence-aligned rather than fixed padding, $r$, the list l
 
 \paragraph{Models and budgets.} Qwen2.5-7B/14B-Instruct \citep{qwen2025qwen25}, Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} and Qwen2.5-32B-Instruct (official AWQ 4-bit release), run with vLLM, LongBench's prompts in each model's chat template and greedy decoding. Each model reads contexts packed with its own tokenizer, under budgets $B\in\{512, 1{,}024, 2{,}048\}$, about 4\%, 8\% and 16\% of the 12.5K-token mean prompt.
 
-\paragraph{Baselines.} All methods fill the same context slot under the same exact budget. \emph{chunk packing}, the standard recipe, admits the top-ranked spans in rank order, each padded by $\pm$32 tokens, skipping any that no longer fits; with BGE-small (``BGE chunks'') it is our main baseline, and Table~\ref{tab:main} runs it with every ranker; \emph{pair packing} selects query--support span pairs with lexical scores; the \emph{full context} is middle-truncated to 30K tokens as in LongBench. We also run LLMLingua-2 \citep{pan2024llmlingua2}, LongLLMLingua \citep{jiang2024longllmlingua}, LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex}, two LangChain transformers \citep{chase2022langchain}, sentence-aligned chunks, non-overlapping 64-token chunks without padding, four RAG chunking pipelines (Section~\ref{sec:plugin}) and four trained compressors, Provence \citep{chirkova2025provence}, RECOMP \citep{xu2023recomp}, EXIT \citep{hwang2025exit} and CPC \citep{liskavets2025cpc}, each with its released code or checkpoint and official settings (Appendix~\ref{app:setup}).
+\paragraph{Baselines.} All methods fill the same context slot under the same exact budget. \emph{chunk packing}, the standard recipe, admits the top-ranked spans in rank order, each padded by $\pm$32 tokens, skipping any that no longer fits; with BGE-small (``BGE chunks'') it is our main baseline, and Table~\ref{tab:main} runs it with every ranker; the \emph{full context} is middle-truncated to 30K tokens as in LongBench. We also run LLMLingua-2 \citep{pan2024llmlingua2}, LongLLMLingua \citep{jiang2024longllmlingua}, LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex}, two LangChain transformers \citep{chase2022langchain}, sentence-aligned chunks, non-overlapping 64-token chunks without padding, four RAG chunking pipelines (Section~\ref{sec:plugin}) and four trained compressors, Provence \citep{chirkova2025provence}, RECOMP \citep{xu2023recomp}, EXIT \citep{hwang2025exit} and CPC \citep{liskavets2025cpc}, each with its released code or checkpoint and official settings (Appendix~\ref{app:setup}).
 
 \paragraph{Statistics.} Comparisons are paired on instances: a task-stratified paired bootstrap \citep{efron1993bootstrap} (10,000 resamples, seed 20260701) on the macro average of per-task differences, resampling within model--task strata when pooling models. A difference is called significant when its 95\% percentile interval excludes zero.
 
@@ -216,7 +215,7 @@ All packer choices---sentence-aligned rather than fixed padding, $r$, the list l
 
 \subsection{\spk{} versus standard packing}
 \label{sec:agnostic}
-Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings (four rankers, four models, three budgets); pooled over the models the gain is 1.85--3.66 F1, and every 95\% bootstrap interval excludes zero (the lowest lower bound is +0.77 F1). The gain holds for dense, hybrid and cross-encoder rankers, and even with a purely lexical ranker \spk{} outperforms dense chunk packing on every model tested (Appendix~\ref{app:rankers}). Packing and ranking are separate levers of similar size: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67), and the two combine, since \spk{} also improves on chunk packing with the reranker. With the same BGE-small ranker, \spk{} also outperforms the structured pair packer in all twelve model--budget settings (by 2.30 to 3.63 F1 pooled over models), including on the multi-hop tasks it was designed for (Appendix~\ref{app:pertask}). At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 98--102\% of full-context F1.
+Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings (four rankers, four models, three budgets); pooled over the models the gain is 1.85--3.66 F1, and every 95\% bootstrap interval excludes zero (the lowest lower bound is +0.77 F1). The gain holds for dense, hybrid and cross-encoder rankers, and even with a purely lexical ranker \spk{} outperforms dense chunk packing on every model tested (Appendix~\ref{app:rankers}). Packing and ranking are separate levers of similar size: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67), and the two combine, since \spk{} also improves on chunk packing with the reranker. At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 98--102\% of full-context F1.
 
 \subsection{Comparison with published systems and trained compressors}
 \label{sec:external}
@@ -388,7 +387,6 @@ Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor
 
 \paragraph{Baselines.} All baselines fill the same slot under the same exact budget and tokenizer.
 \emph{BGE chunks}: the 64 spans most similar to the question under BGE, each padded by $\pm$32 tokens, admitted in similarity order, skipping any that does not fit, and emitted in that order; this is the standard dense packing recipe.
-\emph{Pair packing}: a structured lexical packer that selects query--support span pairs with the lexical ranker, a lexical bridge score and a redundancy penalty, pads each span with a fixed $\pm$32 window, admits pairs until the first one that does not fit and emits them in document order. It represents structured, multi-hop-aware selection with conventional packing.
 \emph{LLMLingua-2} \citep{pan2024llmlingua2} (\texttt{xlm-roberta-large-meetingbank}), asked to compress the context to the budget; its output is placed after the same prefix and truncated to $B$ downstream tokens if needed.
 \emph{Full context}: the whole context, middle-truncated to 30K tokens as in LongBench (a 32K window for all models), as a reference.
 Section~\ref{sec:external} adds published systems and trained compressors, each with its released code or checkpoint and official settings: LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex} (official node parsers, default window 3 and hierarchy 2048/512/128, merge threshold 0.5, BGE-small retrieval), sentence-aligned chunks of up to 64 words ranked by BGE, Provence \citep{chirkova2025provence} applied to the top 60 BGE chunks, the extractive compressor of RECOMP \citep{xu2023recomp} (HotpotQA checkpoint), which ranks all sentences of the context by their similarity to the question and adds them in that order while they fit; EXIT \citep{hwang2025exit} (released Gemma-2B adapter, official prompt and 0.5 threshold), applied, like Provence, to the top BGE spans; CPC \citep{liskavets2025cpc} (released Mistral-7B compressor), which scores every sentence of the context and keeps the highest-scoring ones in document order; and LongLLMLingua \citep{jiang2024longllmlingua} with its recommended question-aware settings. For LongLLMLingua we use Llama-3.1-8B-Instruct as the compressor LM. We also apply two LangChain document transformers \citep{chase2022langchain} to the BGE chunks before packing: \texttt{LongContextReorder}, which moves the most relevant chunks to both ends of the context, and \texttt{EmbeddingsRedundantFilter} (default cosine threshold 0.95 on BGE-small embeddings), which drops a chunk that is nearly identical to a higher-ranked one. All of these are packed into the same exact budget; units are admitted in their own rank order while they fit.
@@ -409,7 +407,6 @@ BGE & 48.88 & 50.12 \\
 Hybrid & 48.17 & \textbf{51.19} \\
 \midrule
 BGE chunks & \multicolumn{2}{c}{45.93} \\
-Pair packing & \multicolumn{2}{c}{45.03} \\
 \bottomrule
 \end{tabular}}
 \caption{Development macro F1 (1,024 tokens).}
@@ -435,7 +432,6 @@ Pair packing & \multicolumn{2}{c}{45.03} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Method (1,024 tokens) & Qwen-14B & Llama-8B & Qwen-14B & Llama-8B \\
 \midrule
-Pair packing & 58.39 & 42.94 & 49.28 & 40.13 \\
 BGE chunks & 54.64 & 39.98 & 47.93 & 39.44 \\
 \spk{} (BGE) & 61.81 & 47.20 & \textbf{52.74} & 44.18 \\
 \spk{} (hybrid) & \textbf{62.56} & \textbf{49.67} & 52.61 & \textbf{44.93} \\
@@ -447,7 +443,7 @@ Full context (30K) & 63.10 & 46.59 & 54.64 & 44.70 \\
 \label{tab:extra}
 \end{table}
 
-Table~\ref{tab:extra} adds the five further English LongBench tasks that come with a query, with the packer unchanged. Over all eleven tasks, \spk{} with the hybrid ranker outperforms chunk packing by 5.08 F1 and the pair packer by 4.06 F1 pooled over the two models, and on Llama-3.1-8B it is above the 30K-token full context (44.93 vs.\ 44.70). The largest gain is on passage retrieval (95.6 vs.\ 56.6 accuracy on Qwen2.5-14B, 59.5 vs.\ 12.5 on Llama-3.1-8B), where duplicated padding pushes candidate paragraphs out of the context.
+Table~\ref{tab:extra} adds the five further English LongBench tasks that come with a query, with the packer unchanged. Over all eleven tasks, \spk{} with the hybrid ranker outperforms chunk packing by 5.08 F1 pooled over the two models, and on Llama-3.1-8B it is above the 30K-token full context (44.93 vs.\ 44.70). The largest gain is on passage retrieval (95.6 vs.\ 56.6 accuracy on Qwen2.5-14B, 59.5 vs.\ 12.5 on Llama-3.1-8B), where duplicated padding pushes candidate paragraphs out of the context.
 
 \subsection{A second benchmark: book-length contexts}
 \label{sec:infbench}
@@ -463,7 +459,6 @@ Table~\ref{tab:extra} adds the five further English LongBench tasks that come wi
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Method & 1,024 & 2,048 & 1,024 & 2,048 \\
 \midrule
-Pair packing & 33.71 & 34.61 & 32.80 & 36.55 \\
 BGE chunks & 36.58 & 37.44 & 36.81 & 40.15 \\
 Sentence chunks + BGE & 36.36 & 37.69 & 36.09 & 39.99 \\
 \spk{} (hybrid) & \textbf{38.03} & \textbf{38.45} & \textbf{38.36} & \textbf{40.98} \\
@@ -475,7 +470,7 @@ Full context (30K) & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \label{tab:infbench}
 \end{table}
 
-Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. With the hybrid ranker, \spk{} is the best method in all four model--budget settings, outperforms the pair packer by 3.84 to 5.56 F1 and dense chunk packing by 0.83 to 1.55 F1, and with only 1,024 tokens matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
+Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. With the hybrid ranker, \spk{} is the best method in all four model--budget settings, outperforms dense chunk packing by 0.83 to 1.55 F1, and with only 1,024 tokens matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
 
 \subsection{Larger models}
 \label{sec:scale}
@@ -540,26 +535,23 @@ Table~\ref{tab:cost} measures the cost of building each context. \spk{} adds 0.4
 \toprule
 Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg. \\
 \midrule
-\multirow{6}{*}{Qwen2.5-7B}
+\multirow{5}{*}{Qwen2.5-7B}
  & Full context & 44.86 & 51.41 & 58.07 & 45.61 & 29.36 & 28.94 & 44.35 & 43.04 \\
  & LLMLingua-2 & 33.23 & 31.00 & 32.80 & 29.19 & 13.19 & 8.16 & 25.06 & 24.60 \\
- & Pair packing & 40.40 & 50.08 & 54.05 & 46.25 & 26.83 & 17.05 & 42.38 & 39.11 \\
  & BGE chunks & 38.90 & 47.90 & 51.61 & 45.88 & 30.72 & 18.08 & 42.74 & 38.85 \\
  & \spk{} (BGE) & 42.03 & 46.40 & 57.00 & 52.41 & 29.89 & 16.82 & 46.43 & 40.76 \\
  & \spk{} (hybrid) & 38.73 & 49.31 & 57.10 & 48.32 & 33.39 & 16.97 & 46.27 & 40.64 \\
 \midrule
-\multirow{6}{*}{Llama-3.1-8B}
+\multirow{5}{*}{Llama-3.1-8B}
  & Full context & 45.28 & 54.80 & 55.79 & 44.14 & 31.26 & 27.52 & 43.73 & 43.13 \\
  & LLMLingua-2 & 34.31 & 33.35 & 37.35 & 31.53 & 20.40 & 13.61 & 29.76 & 28.43 \\
- & Pair packing & 38.33 & 50.09 & 49.47 & 45.11 & 24.25 & 19.46 & 39.61 & 37.79 \\
  & BGE chunks & 40.65 & 48.49 & 47.33 & 48.11 & 28.50 & 20.86 & 41.31 & 38.99 \\
  & \spk{} (BGE) & 41.79 & 49.78 & 56.18 & 49.58 & 31.84 & 20.85 & 45.87 & 41.67 \\
  & \spk{} (hybrid) & 41.28 & 52.99 & 51.86 & 49.42 & 30.37 & 19.95 & 43.89 & 40.98 \\
 \midrule
-\multirow{6}{*}{Qwen2.5-14B}
+\multirow{5}{*}{Qwen2.5-14B}
  & Full context & 45.46 & 53.86 & 62.00 & 58.52 & 37.21 & 28.50 & 52.58 & 47.59 \\
  & LLMLingua-2 & 30.93 & 32.71 & 38.34 & 34.15 & 18.34 & 8.12 & 30.27 & 27.10 \\
- & Pair packing & 39.37 & 49.88 & 56.88 & 52.25 & 31.82 & 19.92 & 46.98 & 41.69 \\
  & BGE chunks & 39.75 & 49.05 & 55.42 & 53.34 & 35.28 & 21.19 & 48.02 & 42.34 \\
  & \spk{} (BGE) & 41.29 & 50.37 & 60.59 & 60.29 & 37.33 & 21.18 & 52.74 & 45.18 \\
  & \spk{} (hybrid) & 40.70 & 53.03 & 58.78 & 55.52 & 36.65 & 21.24 & 50.32 & 44.32 \\
@@ -579,27 +571,23 @@ Table~\ref{tab:pertask} lists per-task F1 at 1,024 tokens, and Tables~\ref{tab:p
 \toprule
 Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg. \\
 \midrule
-\multirow{4}{*}{Qwen2.5-7B}
+\multirow{3}{*}{Qwen2.5-7B}
  & BGE chunks & 33.45 & 46.05 & 44.17 & 39.37 & 20.99 & 14.26 & 34.84 & 33.05 \\
- & Pair packing & 32.87 & 47.32 & 47.82 & 37.24 & 21.24 & 16.77 & 35.43 & 33.88 \\
  & \spk{} (BGE) & 36.76 & 44.85 & 49.40 & 44.23 & 23.64 & 14.96 & 39.09 & 35.64 \\
  & \spk{} (hybrid) & 36.76 & 48.12 & 50.94 & 44.40 & 23.07 & 17.13 & 39.47 & 36.74 \\
 \midrule
-\multirow{4}{*}{Llama-3.1-8B}
+\multirow{3}{*}{Llama-3.1-8B}
  & BGE chunks & 35.01 & 46.51 & 43.80 & 38.33 & 18.44 & 17.52 & 33.52 & 33.27 \\
- & Pair packing & 34.16 & 49.35 & 44.92 & 39.92 & 18.30 & 17.63 & 34.38 & 34.05 \\
  & \spk{} (BGE) & 39.19 & 46.62 & 49.94 & 40.80 & 22.15 & 18.25 & 37.63 & 36.16 \\
  & \spk{} (hybrid) & 38.00 & 50.74 & 47.77 & 41.20 & 22.10 & 18.82 & 37.02 & 36.44 \\
 \midrule
-\multirow{4}{*}{Qwen2.5-14B}
+\multirow{3}{*}{Qwen2.5-14B}
  & BGE chunks & 34.46 & 46.22 & 49.88 & 44.13 & 26.06 & 16.83 & 40.02 & 36.27 \\
- & Pair packing & 33.41 & 48.93 & 50.04 & 45.11 & 26.23 & 16.63 & 40.46 & 36.73 \\
  & \spk{} (BGE) & 39.77 & 47.65 & 53.92 & 50.55 & 25.49 & 17.89 & 43.32 & 39.21 \\
  & \spk{} (hybrid) & 38.83 & 51.58 & 53.95 & 49.55 & 29.03 & 19.67 & 44.18 & 40.44 \\
 \midrule
-\multirow{4}{*}{Qwen2.5-32B}
+\multirow{3}{*}{Qwen2.5-32B}
  & BGE chunks & 36.25 & 46.83 & 52.17 & 47.99 & 26.21 & 15.68 & 42.12 & 37.52 \\
- & Pair packing & 33.91 & 46.43 & 51.48 & 47.26 & 28.57 & 17.41 & 42.44 & 37.51 \\
  & \spk{} (BGE) & 39.51 & 48.49 & 55.57 & 52.89 & 28.08 & 17.52 & 45.51 & 40.34 \\
  & \spk{} (hybrid) & 37.62 & 50.01 & 57.14 & 51.35 & 30.79 & 18.39 & 46.43 & 40.88 \\
 \bottomrule
@@ -616,27 +604,23 @@ Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg
 \toprule
 Model & Method & Qasper & MF-en & HotpotQA & 2Wiki & MuSiQue & NarrQA & MH & Avg. \\
 \midrule
-\multirow{4}{*}{Qwen2.5-7B}
+\multirow{3}{*}{Qwen2.5-7B}
  & BGE chunks & 38.99 & 47.47 & 54.97 & 52.19 & 31.95 & 20.29 & 46.37 & 40.98 \\
- & Pair packing & 41.17 & 50.41 & 55.83 & 48.75 & 30.33 & 17.58 & 44.97 & 40.68 \\
  & \spk{} (BGE) & 43.07 & 47.05 & 58.45 & 51.52 & 38.88 & 19.90 & 49.62 & 43.14 \\
  & \spk{} (hybrid) & 43.52 & 49.14 & 61.54 & 49.70 & 36.38 & 21.31 & 49.20 & 43.60 \\
 \midrule
-\multirow{4}{*}{Llama-3.1-8B}
+\multirow{3}{*}{Llama-3.1-8B}
  & BGE chunks & 41.94 & 47.66 & 53.14 & 47.90 & 31.37 & 23.07 & 44.14 & 40.85 \\
- & Pair packing & 39.46 & 49.81 & 52.26 & 48.79 & 28.54 & 18.76 & 43.20 & 39.60 \\
  & \spk{} (BGE) & 45.36 & 49.62 & 58.05 & 49.46 & 36.96 & 22.01 & 48.16 & 43.58 \\
  & \spk{} (hybrid) & 44.38 & 51.77 & 59.33 & 45.75 & 32.27 & 23.19 & 45.78 & 42.78 \\
 \midrule
-\multirow{4}{*}{Qwen2.5-14B}
+\multirow{3}{*}{Qwen2.5-14B}
  & BGE chunks & 41.66 & 49.07 & 58.51 & 58.93 & 40.26 & 23.30 & 52.57 & 45.29 \\
- & Pair packing & 41.17 & 50.86 & 62.07 & 52.67 & 37.89 & 20.73 & 50.88 & 44.23 \\
  & \spk{} (BGE) & 45.62 & 50.45 & 61.26 & 61.26 & 45.83 & 24.15 & 56.12 & 48.10 \\
  & \spk{} (hybrid) & 44.02 & 50.51 & 63.90 & 60.44 & 43.68 & 22.44 & 56.01 & 47.50 \\
 \midrule
-\multirow{4}{*}{Qwen2.5-32B}
+\multirow{3}{*}{Qwen2.5-32B}
  & BGE chunks & 42.14 & 49.16 & 58.72 & 62.99 & 41.04 & 22.45 & 54.25 & 46.08 \\
- & Pair packing & 40.39 & 50.52 & 60.96 & 55.79 & 40.36 & 20.63 & 52.37 & 44.77 \\
  & \spk{} (BGE) & 44.95 & 50.48 & 63.63 & 62.66 & 48.06 & 24.26 & 58.12 & 49.01 \\
  & \spk{} (hybrid) & 45.39 & 52.11 & 64.80 & 61.97 & 45.85 & 24.81 & 57.54 & 49.15 \\
 \bottomrule
@@ -673,7 +657,7 @@ BGE + reranker & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 \label{tab:rankers}
 \end{table}
 
-\paragraph{Rankers.} Table~\ref{tab:rankers} pairs \spk{} with five rankers. Even with a purely lexical ranker that uses no embeddings, \spk{} scores above dense BGE chunk packing on all three models (+1.01 pooled) and outperforms the lexical pair packer (+1.54 [0.40, 2.70]). Each stronger ranker raises F1 further on every model where it was run: ranker and packer contribute separately, and \spk{} turns a better ranking into a better context.
+\paragraph{Rankers.} Table~\ref{tab:rankers} pairs \spk{} with five rankers. Even with a purely lexical ranker that uses no embeddings, \spk{} scores above dense BGE chunk packing on all three models (+1.01 pooled). Each stronger ranker raises F1 further on every model where it was run: ranker and packer contribute separately, and \spk{} turns a better ranking into a better context.
 
 \section{Mechanism Diagnostics}
 \label{app:mechanism}
@@ -687,21 +671,18 @@ BGE + reranker & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 \toprule
 $B$ & Packer & Ans.\ cov. & Dup.\ (\%) & Sent.\ end (\%) & Tokens \\
 \midrule
-\multirow{4}{*}{512} & BGE chunks & 30.4 & 14.7 & 6.7 & 473 \\
- & Pair packing & 30.0 & 3.0 & 6.2 & 439 \\
+\multirow{3}{*}{512} & BGE chunks & 30.4 & 14.7 & 6.7 & 473 \\
  & \spk{} (hybrid) & 33.9 & 1.1 & 70.6 & 500 \\
  & \spk{} (BGE) & \textbf{34.3} & 1.1 & 71.1 & 500 \\
 \midrule
-\multirow{7}{*}{1,024} & BGE chunks & 39.0 & 22.8 & 6.3 & 985 \\
- & Pair packing & 36.9 & 5.4 & 6.0 & 920 \\
+\multirow{6}{*}{1,024} & BGE chunks & 39.0 & 22.8 & 6.3 & 985 \\
  & \spk{} (hybrid) & 41.9 & 1.4 & 68.1 & 1,014 \\
  & \spk{} (BGE) & \textbf{43.2} & 1.3 & 69.1 & 1,015 \\
  & \ without merging & 39.2 & 22.1 & 78.2 & 998 \\
  & \ without backfilling & 41.4 & 1.4 & 68.6 & 977 \\
  & \ without sentence padding & 40.9 & 1.2 & 6.7 & 1,009 \\
 \midrule
-\multirow{4}{*}{2,048} & BGE chunks & 45.0 & 29.1 & 6.2 & 2,010 \\
- & Pair packing & 41.2 & 7.3 & 6.1 & 1,502 \\
+\multirow{3}{*}{2,048} & BGE chunks & 45.0 & 29.1 & 6.2 & 2,010 \\
  & \spk{} (hybrid) & 49.0 & 1.6 & 62.8 & 2,032 \\
  & \spk{} (BGE) & \textbf{49.7} & 1.5 & 64.1 & 2,033 \\
 \bottomrule
