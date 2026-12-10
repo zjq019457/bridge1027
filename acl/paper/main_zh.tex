@@ -47,7 +47,7 @@
 \label{fig:summary}
 \end{figure}
 
-大语言模型（LLM）经常被要求回答关于长文档的问题，但预填充成本、延迟、较短的上下文窗口，以及过长输入对少数关键段落的稀释 \citep{liu2024lost}，使人们常常把长上下文压缩到一个\emph{严格}的预算之内：几百到几千个 token，按阅读它的模型的分词器计量。提示压缩器 \citep{li2023selectivecontext,jiang2023llmlingua,jiang2024longllmlingua,pan2024llmlingua2} 删除被判断为信息量低的 token；检索式打包器用 BM25 或稠密编码器给块或片段排序 \citep{robertson2009probabilistic,karpukhin2020dense,xiao2023cpack}，再把排名最高的单元依次拼接，每个单元都补上固定窗口的相邻 token，直到预算耗尽。已有研究集中在\emph{选哪些}单元；选中的单元\emph{如何}变成上下文，通常被当作简单的记账工作。
+大语言模型（LLM）如今已能接受 128K 乃至更长的上下文，但长输入依然昂贵且不可靠：预填充成本和延迟随输入增长，有效上下文长度远低于标称窗口 \citep{hsieh2024ruler}，最强的模型在贴近真实的长上下文基准上也远未饱和 \citep{yen2025helmet,bai2025longbenchv2}，位于长输入中间的证据利用不足 \citep{liu2024lost}，检索文本超过一定数量后准确率反而下降 \citep{jin2025longcontext}。因此，把长文档压缩到一个\emph{严格}的预算之内（几百到几千个 token，按阅读它的模型的分词器计量）仍然很常见，其成本也远低于读取全文 \citep{li2024selfroute}。提示压缩器 \citep{li2023selectivecontext,jiang2023llmlingua,jiang2024longllmlingua,pan2024llmlingua2} 删除被判断为信息量低的 token；检索式打包器用 BM25 或稠密编码器给块或片段排序 \citep{robertson2009probabilistic,karpukhin2020dense,xiao2023cpack}，再把排名最高的单元依次拼接，每个单元都补上固定窗口的相邻 token，直到预算耗尽。已有研究集中在\emph{选哪些}单元；选中的单元\emph{如何}变成上下文，通常被当作简单的记账工作。
 
 我们追问：\emph{预算到底花在了哪里？}在 LongBench 上标准稠密切块打包生成的上下文中（表~\ref{tab:diag}），相关的块聚集在一起，它们补全后的窗口互相重叠，同样的句子被付费了好几次：把切块打包选中的同一批窗口按原文位置合并，512、1,024、2,048 token 时打包证据的阅读模型 token 数分别缩短 15\%、24\% 和 31\%（1,024 token 时从 965 个缩短到 731 个）。此外，94\% 的打包片段在句子中间结束，还有一部分预算没有用上。每一个重复或闲置的 token，都是一个没有用在证据上的 token，这些效应合在一起降低了答案覆盖率。
 
