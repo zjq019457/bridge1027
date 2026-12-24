@@ -33,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-Answering questions about a long document under a hard token budget usually means ranking chunks, padding each with neighbouring text and concatenating the top ones. Research has improved the ranking, the value of what is selected; we show that the cost side is mis-specified: standard packing pays per chunk, not per token, so overlapping text is paid for repeatedly. On LongBench at a 1,024-token budget, merging the overlapping windows that standard chunk packing selects shortens them from 965 to 731 reader tokens, a 24\% reduction. We present \spk{}, a training-free packer that corrects this cost and can follow any ranker: it merges overlapping spans so that no text is paid for twice and extends them to sentence boundaries, emitting verbatim passages in document order under a hard cap counted with the reader's tokenizer. Designed on a development split, \spk{} is applied unchanged to four LLMs (7B--32B), four off-the-shelf rankers and budgets of 512--2,048 tokens on the LongBench test set. With the same ranker, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings; averaged over the four models, the gain is 1.9--3.7 F1 for every ranker and budget. With a cross-encoder reranker, it is the best compressed method in every model--budget setting of our main comparison and outperforms four trained compressors at 1,024 tokens; with one sixth of the input it beats the 30K-token full-context reference on every model.
+Answering questions about a long document under a hard token budget usually means ranking chunks, padding each with neighbouring text and concatenating the top ones. Research has improved the ranking, the value of what is selected; we show that the cost side is mis-specified: standard packing pays per chunk, not per token, so overlapping text is paid for repeatedly. On LongBench at a 1,024-token budget, merging the overlapping windows that standard chunk packing selects shortens them from 965 to 731 reader tokens, a 24\% reduction. We present \spk{}, a training-free packer that corrects this cost and can follow any ranker: it merges overlapping spans so that no text is paid for twice and extends them to sentence boundaries, emitting verbatim passages in document order under a hard cap counted with the reader's tokenizer. Designed on a development split, \spk{} is applied unchanged to four LLMs (7B--32B), four off-the-shelf rankers and budgets of 512--2,048 tokens on the LongBench test set. With the same ranker, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings; averaged over the four models, the gain is 1.9--3.7 F1 for every ranker and budget. The gain holds at all six padding settings we test. With a cross-encoder reranker, \spk{} outperforms four trained compressors at 1,024 tokens; with one sixth of the input it beats the 30K-token full-context reference on every model.
 \end{abstract}
 
 % =====================================================================
@@ -41,7 +41,7 @@ Answering questions about a long document under a hard token budget usually mean
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_summary.pdf}
-\caption{Macro F1 of Qwen2.5-32B on LongBench QA (1,150 instances) under exact token budgets, against representative methods from every family in Table~\ref{tab:main}, which gives all four models. Reranker + \spk{} is the best compressed method of that table at every budget, 2.2--2.3 F1 above chunk packing with the same reranker; at 2,048 tokens, one sixth of the 12.5K-token mean prompt, it scores 2.7 F1 above the 30K-token full-context reference.}
+\caption{Macro F1 of Qwen2.5-32B on LongBench QA (1,150 instances) under exact token budgets, against representative methods from every family in Table~\ref{tab:main}, which gives all four models. Reranker + \spk{} scores 2.2--2.3 F1 above chunk packing with the same reranker at every budget; at 2,048 tokens, one sixth of the 12.5K-token mean prompt, it scores 2.7 F1 above the 30K-token full-context reference.}
 \label{fig:summary}
 \end{figure}
 
@@ -72,14 +72,14 @@ $B$ & Packer & Dup.\,$\downarrow$ & Sent.\,end\,$\uparrow$ & Tokens & Ans.\,cov.
 \label{tab:diag}
 \end{table}
 
-Under a budget, packing has a value model and a cost model: the ranker estimates what each unit is worth, and the packer decides what it costs. Work on compression has improved the value model; standard packing gets the cost model wrong, charging every chunk in full even when part of its text is already in the context. \spk{} is a training-free, plug-and-play packing stage that corrects the cost model and leaves the value model to any ranker (Figure~\ref{fig:overview}), so it complements better rankers. It merges the padded ranges of selected spans that touch or overlap and emits them verbatim in document order, so every source token is paid for at most once; it aligns padding to sentence boundaries; and it charges each span only for the tokens it adds to the merged context, counted in the downstream tokenizer, all on the CPU before the model is called. What matters is merging, not merely avoiding overlap: skipping every chunk that overlaps a selected one removes duplication just as well (1.2\% vs.\ 1.3\% at 1,024 tokens) but scores 0.94--2.38 F1 below \spk{} on every model, because a partly overlapping window still carries new text (Table~\ref{tab:components}).
+Under a budget, packing has a value model and a cost model: the ranker estimates what each unit is worth, and the packer decides what it costs. Work on compression has improved the value model; when windows overlap, standard packing gets the cost model wrong, charging every chunk in full even when part of its text is already in the context. \spk{} is a training-free, plug-and-play packing stage that corrects the cost model and leaves the value model to any ranker (Figure~\ref{fig:overview}), so it complements better rankers. It merges the padded ranges of selected spans that touch or overlap and emits them verbatim in document order, so every source token is paid for at most once; it aligns padding to sentence boundaries; and it charges each span only for the tokens it adds to the merged context, counted in the downstream tokenizer, all on the CPU before the model is called. The candidate spans and their ranking are taken as given; Section~\ref{sec:components} examines how the gain depends on overlap, on the unit of text and on the ranker.
 
 Because \spk{} changes only the packing step, all methods share the prompt, model, decoding, scorer and exactly counted budget, and the packer, designed on a development split disjoint from the LongBench test set, is applied unchanged to four models from 7B to 32B parameters, four rankers and three budgets. Our contributions are:
 
 \begin{itemize}
-\item \textbf{A diagnosis and a fix.} In standard packing, 15--31\% of the packed reader tokens repeat text already in the context; \spk{} removes this waste without training, paying for every source token at most once and raising answer coverage by 3.9--4.7 points at 0.4\,s of single-core CPU time per instance (Table~\ref{tab:diag}, Section~\ref{sec:method} and Appendix~\ref{sec:cost}).
-\item \textbf{A controlled evaluation.} \spk{} outperforms chunk packing with the same ranker in all 48 ranker--model--budget settings, by 1.9--3.7 F1 averaged over models, with all 12 ranker--budget intervals excluding zero. With an off-the-shelf reranker it is the best compressed method at every model and budget of Table~\ref{tab:main}, outperforms four trained compressors at 1,024 tokens (Table~\ref{tab:trained}) and, with one sixth of the tokens, scores above the full context on all four models; the gains carry over to book-length InfiniteBench contexts (Appendix~\ref{app:general}).
-\item \textbf{An analysis of why it works.} With the ranker fixed, removing merging lowers F1 on every model (by 0.78 to 1.89), more than removing sentence-aligned padding, and at 1,024 tokens every way of avoiding duplication without merging stays below \spk{} on every model; at 512 and 1,024 tokens, instances with more duplication gain more answer coverage (Section~\ref{sec:components}).
+\item \textbf{A diagnosis and a fix.} With standard overlapping windows, 15--31\% of the packed reader tokens repeat text already in the context; \spk{} removes this waste without training, paying for every source token at most once and raising answer coverage by 3.9--4.7 points at 0.4\,s of single-core CPU time per instance (Table~\ref{tab:diag}, Section~\ref{sec:method} and Appendix~\ref{sec:cost}).
+\item \textbf{A controlled evaluation.} \spk{} outperforms chunk packing with the same ranker in all 48 ranker--model--budget settings, by 1.9--3.7 F1 averaged over models, with all 12 ranker--budget intervals excluding zero. With an off-the-shelf reranker it outperforms four trained compressors at 1,024 tokens (Table~\ref{tab:trained}) and, with one sixth of the tokens, scores above the full context on all four models.
+\item \textbf{An analysis of when merging helps.} With the ranker fixed, removing merging lowers F1 on every model (by 0.78 to 1.89), more than removing sentence-aligned padding. \spk{} leads chunk packing at all six matched padding settings, and merging can also be applied to sentence chunks, a combination that has the highest average F1 in our reranker comparison (Section~\ref{sec:components}).
 \end{itemize}
 
 \begin{figure*}[t]
@@ -126,7 +126,7 @@ Standard packing renders each selected chunk separately, so text in overlapping 
 The context is split into contiguous pages of 256 regex tokens (words or single punctuation marks), and each page into candidate spans of 64 regex tokens with stride 32; spans never cross pages. Regex tokens only define candidate units; all budget accounting uses $\tau$. Within each paired comparison of Table~\ref{tab:main}, both packers receive the same ranked candidate spans.
 
 \subsection{Rankers}
-\spk{} accepts any function that scores spans against $q$. The main experiments use four off-the-shelf rankers: two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} that adds a lexical score (BM25 and TF-IDF) to the BGE-small score, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}); the lexical score alone is a fifth ranker, evaluated in Appendix~\ref{app:rankers}. The top 60 spans form the priority list $P$, and the packer is the same for every ranker.
+\spk{} accepts any function that scores spans against $q$. The main experiments use four off-the-shelf rankers: two \emph{dense} rankers (\texttt{bge-small-en-v1.5} and \texttt{bge-large-en-v1.5}; \citealp{xiao2023cpack}), a \emph{hybrid} that adds a lexical score (BM25 and TF-IDF) to the BGE-small score, and a \emph{reranker} that rescores the top 100 BGE-small spans with the cross-encoder \texttt{bge-reranker-v2-m3} (details in Appendix~\ref{app:impl}); the lexical score alone is a fifth ranker, evaluated in Appendix~\ref{app:rankers}. The top 60 spans form the priority list $P$ of \spk{}, and the packer is the same for every ranker.
 
 \begin{table*}[t]
 \centering
@@ -167,7 +167,7 @@ Reranker + \spk{} & \textbf{39.56} & \textbf{42.79} & \textbf{44.96} & \textbf{4
 Hybrid + \spk{} & 36.74 & 40.64 & 43.60 & 36.44 & 40.98 & 42.78 & 40.44 & 44.32 & 47.50 & 40.88 & 45.07 & 49.15 \\
 \bottomrule
 \end{tabular}}
-\caption{Complete results grid: macro F1 on the 1,150 LongBench QA instances for every method, model and exact budget. The full-context reference reads up to 30K tokens and does not depend on the budget. $^\ddagger$Qwen2.5-32B uses the official AWQ 4-bit release (Appendix~\ref{sec:scale}). The two indented rows apply LangChain's document transformers to the BGE-small chunks. Bold: best compressed result in each column; underlined: second best. \spk{} is a packer and can follow any ranker: each \spk{} row pairs the same packer with the ranker of the corresponding chunk-packing row, so the two rows differ only in packing. Per-task scores are in Appendix~\ref{app:pertask}. Trained compressors are compared in Table~\ref{tab:trained}. }
+\caption{Complete results grid: macro F1 on the 1,150 LongBench QA instances for every method, model and exact budget. The full-context reference reads up to 30K tokens and does not depend on the budget. $^\ddagger$Qwen2.5-32B uses the official AWQ 4-bit release (Appendix~\ref{sec:scale}). The two indented rows apply LangChain's document transformers to the BGE-small chunks. Bold: best compressed result of this table in each column; underlined: second best. Reranked sentence chunks are in Table~\ref{tab:when}. \spk{} is a packer and can follow any ranker: each \spk{} row pairs the same packer with the ranker of the corresponding chunk-packing row, so the two rows differ only in packing. Per-task scores are in Appendix~\ref{app:pertask}. Trained compressors are compared in Table~\ref{tab:trained}. }
 \label{tab:main}
 \end{table*}
 
@@ -264,6 +264,38 @@ Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 \label{tab:components}
 \end{table}
 
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccl}
+\toprule
+\multicolumn{5}{l}{\textit{(a) BGE-small, 1,024 tokens: gain of \spk{} over chunk packing}} \\
+Padding / stride & Dup.\ (\%) & Qwen-7B & Llama-8B & Mean [95\% CI] \\
+\midrule
+$\pm$16 / 64 & 5.6 & +0.85 & +2.11 & +1.48 [0.17, 2.77] \\
+$\pm$0 / 32 & 13.6 & +2.59 & +2.00 & +2.30 [1.10, 3.54] \\
+$\pm$8 / 32 & 17.5 & +1.31 & +2.24 & +1.77 [0.49, 3.09] \\
+$\pm$16 / 32 & 20.2 & +2.17 & +1.25 & +1.71 [0.40, 3.03] \\
+$\pm$32 / 32 (default) & 22.8 & +1.91 & +2.66 & +2.29 [0.95, 3.60] \\
+$\pm$64 / 32 & 24.2 & +4.38 & +3.63 & +4.01 [2.46, 5.53] \\
+\midrule
+\multicolumn{5}{l}{\textit{(b) Reranker, F1 averaged over 512, 1,024 and 2,048 tokens}} \\
+ & & Qwen-7B & Llama-8B & vs.\ chunks [95\% CI] \\
+\midrule
+\multicolumn{2}{l}{Chunk packing} & 40.75 & 41.41 & \multicolumn{1}{c}{--} \\
+\multicolumn{2}{l}{Non-overlapping chunks} & 42.11 & 42.49 & +1.22 [0.10, 2.28] \\
+\multicolumn{2}{l}{\spk{}} & 42.44 & 43.42 & +1.85 [1.02, 2.69] \\
+\multicolumn{2}{l}{Sentence chunks} & 43.12 & \textbf{44.33} & +2.65 [1.48, 3.80] \\
+\multicolumn{2}{l}{Sentence chunks + merging} & \textbf{44.40} & 44.19 & +3.21 [2.08, 4.35] \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{When merging helps (macro F1). (a) Both packers use the same ranking, padding radius and stride; Dup.: duplication of chunk packing. (b) Different units with the same reranker. Last column: difference averaged over the two models. All scores: Appendix~\ref{app:when}.}
+\label{tab:when}
+\end{table}
+
 \subsection{Setup}
 \label{sec:setup}
 
@@ -280,35 +312,37 @@ Skip overlaps & 39.53 & 40.26 & 44.24 & 43.90 & 1.2 \\
 
 \subsection{\spk{} versus standard packing}
 \label{sec:agnostic}
-Table~\ref{tab:main} gives macro F1 for every method, model and budget. With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings (four rankers, four models, three budgets); averaged over the models the gain is 1.85--3.66 F1 for each of the 12 ranker--budget combinations, and all 12 of the 95\% bootstrap intervals exclude zero (the lowest lower bound is +0.77 F1). The gain holds for dense, hybrid and cross-encoder rankers, and even with a purely lexical ranker \spk{} outperforms dense chunk packing on every model tested (Appendix~\ref{app:rankers}). Packing and ranking are separate levers of similar size: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67), and the two combine, since \spk{} also improves on chunk packing with the reranker. At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 97.6--102.3\% of full-context F1.
+With the ranking held fixed, \spk{} outperforms chunk packing in all 48 ranker--model--budget settings of Table~\ref{tab:main} (four rankers, four models, three budgets); averaged over the models the gain is 1.85--3.66 F1 for each of the 12 ranker--budget combinations, and all 12 of the 95\% bootstrap intervals exclude zero (the lowest lower bound is +0.77 F1). The gain holds for dense, hybrid and cross-encoder rankers, and even with a purely lexical ranker \spk{} outperforms dense chunk packing on every model tested (Appendix~\ref{app:rankers}). Packing and ranking are separate levers of similar size: at 1,024 tokens, better packing with BGE-small (+2.83) is worth more than replacing BGE-small with BGE-large (+0.45) and about as much as switching to the reranker (+2.67), and the two combine, since \spk{} also improves on chunk packing with the reranker. At 2,048 tokens, one sixth of the mean prompt, \spk{} with the reranker scores above the full context on all four models (by 1.92--2.68 F1), and at 1,024 tokens it retains 97.6--102.3\% of full-context F1.
 
 \subsection{Comparison with published systems and trained compressors}
 \label{sec:external}
-\spk{} with the reranker is the best compressed result in every column of Table~\ref{tab:main}. At 1,024 tokens, pooled over the four models, it is ahead of LlamaIndex's sentence-window and auto-merging retrievers by 6.3 and 4.6 F1, of LongLLMLingua by 5.2 and of the token-level LLMLingua-2 by 17.8; the LlamaIndex retrievers spend their budget on overlapping windows and whole parent chunks, the same kind of waste as measured in Table~\ref{tab:diag}. LangChain's two document transformers, which reorder the chunks or drop near-duplicate ones, change chunk packing by at most 0.86 F1 at 1,024 tokens, and \spk{} with the same BGE-small ranker is 1.55 to 3.94 F1 above both on every model. In Table~\ref{tab:trained}, all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled. Without any compression-specific training, correcting the cost model thus lets off-the-shelf rankers outperform compressors trained for the task, even with a ranker smaller than Provence's pruner (BGE-large, 335M vs.\ 435M parameters).
+At 1,024 tokens, pooled over the four models, \spk{} with BGE-small is ahead of LlamaIndex's sentence-window and auto-merging retrievers, which use the same encoder, by 4.6 and 2.9 F1, of LongLLMLingua by 3.6 and of the token-level LLMLingua-2 by 16.1. LangChain's two document transformers, which reorder the chunks or drop near-duplicate ones, change chunk packing by at most 0.86 F1 at 1,024 tokens, and \spk{} with the same BGE-small ranker is 1.55 to 3.94 F1 above both on every model. In Table~\ref{tab:trained}, all four trained compressors are below \spk{} with BGE-large or the reranker on every model, and \spk{} with the reranker leads CPC, the strongest, by 0.91 F1 pooled. At this budget, correcting the cost model thus lets off-the-shelf rankers outperform compressors trained for the task, without compression-specific training.
 
 \subsection{\spk{} inside RAG pipelines}
 \label{sec:plugin}
-Duplication is not specific to padded chunks. RAG frameworks commonly enlarge each retrieved unit with its context: LlamaIndex's sentence-window parser adds three sentences on each side, and neighbour-chunk expansion adds the adjacent chunks. Packed in rank order, these two pipelines duplicate 10.6\% and 10.3\% of a 1,024-token context (Table~\ref{tab:plugin}). We keep each pipeline's units and its BGE-small ranking and replace only the packing step with \spk{}'s packing: units from the same document are merged into their union and emitted in document order, and a unit is admitted if the merged context fits. This removes almost all duplication and raises F1 in 18 of the 20 pipeline--model settings, on five models including Phi-4 \citep{abdin2024phi4}, a further model family; the gain is largest for the sentence window, up to 2.37 F1. Pipelines that duplicate little, such as LangChain's default splitter, gain less, since merging saves only duplicated text. At 1,024 tokens, \spk{} with its own spans stays above every pipeline, with or without merging, on all five models.
+Duplication is not specific to padded chunks. RAG frameworks commonly enlarge each retrieved unit with its context: LlamaIndex's sentence-window parser adds three sentences on each side, and neighbour-chunk expansion adds the adjacent chunks. Packed in rank order, these two pipelines duplicate 10.6\% and 10.3\% of a 1,024-token context (Table~\ref{tab:plugin}). We keep each pipeline's units and its BGE-small ranking and replace only the packing step with \spk{}'s packing: units from the same document are merged into their union and emitted in document order, and a unit is admitted if the merged context fits. This removes almost all duplication and raises F1 in 18 of the 20 pipeline--model settings, on five models including Phi-4 \citep{abdin2024phi4}, a further model family; the gain is largest for the sentence window, up to 2.37 F1. Pipelines that duplicate little, such as LangChain's default splitter, gain less. At 1,024 tokens, \spk{} with its own spans stays above every pipeline, with or without merging, on all five models.
 
 \subsection{What drives the gain}
 \label{sec:components}
 
-To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71 on every model. Emitting the merged passages in rank order rather than document order lowers it by 0.66 to 0.97 on three models (unchanged on Qwen2.5-14B), and stopping at the first span that does not fit instead of backfilling lowers it by 0.34 to 0.43 on three models (+0.02 on Qwen2.5-7B). Even without sentence-aligned padding, \spk{} outperforms chunk packing on every model, by 1.67 to 3.17 F1, more than replacing BGE-small with BGE-large, and removes almost all duplication (22.8\%$\rightarrow$1.2\%).
+To find which operation produces the gain, we remove one operation at a time from \spk{} with the BGE ranking fixed (Table~\ref{tab:components}). Removing merging lowers F1 on every model, by 0.78 to 1.89, and brings duplication back to 19.7\%; removing sentence-aligned padding lowers it by 0.24 to 0.71 on every model. Emitting the merged passages in rank order rather than document order lowers it by 0.66 to 0.97 on three models (unchanged on Qwen2.5-14B), and stopping at the first span that does not fit instead of backfilling lowers it by 0.34 to 0.43 on three models (+0.02 on Qwen2.5-7B).
 
-\paragraph{Avoiding duplication is not enough.} If duplication is the problem, one could avoid it without merging. Four such variants, all with the BGE-small ranking, stay below \spk{} on every model at 1,024 tokens, and the two in Table~\ref{tab:main} also at 2,048 tokens. Non-overlapping 64-token chunks without padding contain no duplication by construction, but each chunk is cut at a fixed length and loses the text around it; at 1,024 and 2,048 tokens \spk{} leads them on every model, by 1.13--2.73 F1 (Table~\ref{tab:main}). Non-overlapping sentence-aligned chunks also avoid mid-sentence cuts and recover part of the gain, as the diagnosis predicts, but at 1,024 and 2,048 tokens \spk{} still leads on every model, by 0.31--2.21 F1. Skipping chunks that overlap an already selected one removes duplication (1.2\%) but discards the new text of every overlapping chunk, and MMR re-ranking \citep{carbonell1998mmr} penalises similar chunks but still leaves 8.7\% of the context duplicated (Table~\ref{tab:components}). Each variant either discards text to avoid paying twice or still pays twice; merging removes the duplicated copy and keeps all the new text.
+\paragraph{When does merging help?} Table~\ref{tab:when}a varies the overlap, giving chunk packing and \spk{} the same ranking, padding radius and stride. \spk{} is ahead in all 12 padding--model settings and all six averaged intervals exclude zero, so the gain does not depend on the default $\pm$32; it is largest at the widest padding. \spk{} is also less sensitive to the padding: at stride 32 its F1 varies by at most 0.96, against up to 3.28 for chunk packing.
 
-\paragraph{More duplication, larger gain.} Splitting the test instances into thirds by the duplication rate of their chunk-packed context (Appendix~\ref{app:mechanism}), the answer-coverage gain of \spk{} grows with duplication at 512 and 1,024 tokens on both models tested: 5.7--8.1 points in the most redundant third, against 1.0--2.3 in the least redundant third. \spk{} improves answer coverage in every third, model and budget, and even in the least redundant third it improves F1 at 1,024 and 2,048 tokens. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics, and Appendix~\ref{app:robust} gives robustness checks.
+The unit of text matters too. With BGE-small at 1,024 tokens, \spk{} is above non-overlapping chunks, sentence chunks, skipping overlapping chunks and MMR re-ranking \citep{carbonell1998mmr} on every model (Tables~\ref{tab:main} and~\ref{tab:components}). With the reranker (Table~\ref{tab:when}b), it stays above chunk packing in all six model--budget settings and is 0.63 F1 above non-overlapping chunks (95\% CI [$-$0.40, 1.68]), whereas sentence chunks, which barely overlap, score higher than \spk{} in all six, by 0.80 on average ([$-$0.25, 1.85]). In an exploratory analysis, moving from BGE-small to the reranker shifts this comparison by 1.70 F1 towards sentence chunks ([0.49, 2.90]). Merging also applies to sentence chunks: padding them with whole neighbouring sentences and merging the result gives the highest average, 3.21 F1 above chunk packing and 1.36 above \spk{} on overlapping spans ([0.45, 2.25]), although its gain over sentence chunks alone (0.56, [$-$0.28, 1.41]) is not significant.
+
+\paragraph{More duplication, larger gain.} Splitting the test instances into thirds by the duplication rate of their chunk-packed context (Appendix~\ref{app:mechanism}), the answer-coverage gain of \spk{} grows with duplication at 512 and 1,024 tokens on both models tested: 5.7--8.1 points in the most redundant third, against 1.0--2.3 in the least redundant third. Coverage improves in every third, model and budget. Appendices~\ref{app:ablation} and~\ref{app:mechanism} give further ablations, five rankers and the context diagnostics, and Appendix~\ref{app:robust} gives robustness checks.
 
 \subsection{Generality and cost}
 \label{sec:general}
-The packer transfers unchanged beyond the main setting. On book-length InfiniteBench novels, with the hybrid ranker (best on the development split), it leads dense chunk packing in every setting (+0.83 to +1.55 points), even though chunk packing duplicates only 8--11\% of its context there, and with 1,024 tokens matches or exceeds the 30K-token full context (Appendix~\ref{sec:infbench}); and its gain over chunk packing holds from 7B to 32B parameters and is largest on Qwen2.5-32B at 1,024 and 2,048 tokens (Appendix~\ref{sec:scale}). \spk{} takes 0.40\,s of single-core CPU time per instance, 0.13\,s more than chunk packing, needs no training and no GPU memory beyond the ranker, and costs about one fortieth of LongLLMLingua (Appendix~\ref{sec:cost}).
+The gain of \spk{} over chunk packing holds from 7B to 32B parameters and is largest on Qwen2.5-32B at 1,024 and 2,048 tokens (Appendix~\ref{sec:scale}). On book-length InfiniteBench novels, where chunk packing duplicates only 8--11\% of its context, there is less to merge and the gain with the same ranker is small ($-$0.25 to +1.34 points, not significant; Appendix~\ref{sec:infbench}). \spk{} takes 0.40\,s of single-core CPU time per instance, 0.13\,s more than chunk packing, needs no training and no GPU memory beyond the ranker, and costs about one fortieth of LongLLMLingua (Appendix~\ref{sec:cost}).
 
 % =====================================================================
 \section{Conclusion}
-Under a hard token budget, the cost model of packing is a major, under-studied lever beside ranking: standard packing pays per chunk, not per token, and on LongBench 15--31\% of the reader tokens it emits repeat text already in the context. \spk{}, which merges overlapping evidence so that no text is paid for twice, improves over chunk packing with each of the four rankers, at every budget and on four LLMs from 7B to 32B parameters, by 1.9--3.7 F1 averaged over models. With an off-the-shelf reranker it is the best compressed method in every setting of our main comparison and above four trained compressors at 1,024 tokens. The savings translate directly into input tokens: with the same BGE-small ranker, a 1,024-token \spk{} context scores 43.47 F1 pooled over the four models, slightly above chunk packing with 2,048 tokens (43.30), and the 2,048-token reranker context, one sixth of the input, scores above the full context on all four models while cutting prefill cost and the per-request KV cache about sixfold (6.5 times less GPU time on Qwen2.5-32B). Because a better packer raises each of the four rankers, and a fixed compressor can hide most of a reader upgrade \citep{panthi2026compression}, comparisons of rankers and compressors should hold the packer fixed \emph{and} strong.
+Under a hard token budget, packing is an under-studied lever beside ranking: standard packing pays per chunk, not per token, and on LongBench 15--31\% of the reader tokens it emits repeat text already in the context. \spk{}, which merges overlapping evidence, improves over chunk packing with four rankers, at every budget and on four LLMs (7B--32B), by 1.9--3.7 F1 averaged over models. With an off-the-shelf reranker it is above four trained compressors at 1,024 tokens. Merging also applies to sentence chunks. With the same BGE-small ranker, a 1,024-token \spk{} context scores 43.47 F1 pooled over the four models, slightly above chunk packing with 2,048 tokens (43.30), and the 2,048-token reranker context, one sixth of the input, scores above the full context on all four models while cutting prefill cost and the per-request KV cache about sixfold (6.5 times less GPU time on Qwen2.5-32B). Because a better packer raises each of the four rankers, and a fixed compressor can hide most of a reader upgrade \citep{panthi2026compression}, comparisons of rankers, chunkers and compressors should hold the packer fixed and report how much of the budget repeats text.
 
 \section*{Limitations}
-\spk{} shortens the input before prefill and is not a KV-cache method. Our experiments cover English question answering on LongBench and InfiniteBench with five instruction models of 7--32B parameters and budgets of 512--2,048 tokens; other languages, generation tasks such as summarisation, and larger models may behave differently. Our contexts are long documents or concatenated passages in which relevant text clusters; corpora of many short, unrelated documents may give merging less to merge. The packer was designed on two multi-hop tasks and applied unchanged to the others; we did not tune it per task or per model. The dense rankers and the reranker require one or two small encoders at inference time (33M--568M parameters each).
+\spk{} shortens the input before prefill and is not a KV-cache method. Our experiments cover English question answering on LongBench and InfiniteBench with five instruction models of 7--32B parameters and budgets of 512--2,048 tokens; other languages, generation tasks such as summarisation, and larger models may behave differently. Our contexts are long documents or concatenated passages in which relevant text clusters; corpora of many short, unrelated documents may give merging less to merge. With a reranker, sentence chunks scored slightly higher than \spk{} on overlapping spans; we tested this on two models only, and added their combination with merging after seeing those test results. The packer was designed on two multi-hop tasks and applied unchanged to the others; we did not tune it per task or per model. The dense rankers and the reranker require one or two small encoders at inference time (33M--568M parameters each).
 
 \section*{Ethics Statement}
 Context compression can remove information a user would consider important, which can lead to incomplete or incorrect answers; in high-stakes settings, compressed contexts should be shown to the user or checked against the source. \spk{} keeps all admitted text verbatim, which makes such checks straightforward. All datasets are public research benchmarks used under their licences.
@@ -353,7 +387,7 @@ Lexical ranker & $0.5\,z(\mathrm{BM25})+0.5\,z(\mathrm{TFIDF})$; $k_1{=}1.2$, $b
 Dense ranker & \texttt{bge-small-en-v1.5}, CLS pooling, $\ell_2$-normalised, query instruction \\
 Hybrid ranker & $z(\text{lexical})+z(\text{dense})$ \\
 Reranker & \texttt{bge-reranker-v2-m3} on the top 100 BGE-small spans \\
-Priority list & top 60 spans, ties broken by position \\
+Priority list & top 60 spans, ties broken by position (chunk packing: top 64) \\
 Sentence terminators & \texttt{.} \texttt{?} \texttt{!} \\
 Padding radius & 32 regex tokens per side, within page \\
 Admission & rendered context under $\tau$, backfill \\
@@ -364,7 +398,7 @@ Emission & document order, blank-line separated \\
 \label{tab:impl}
 \end{table}
 
-Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor parallelism of two for the 14B full-context run), with a 4,096-token model window for compressed contexts and 32,768 tokens for the full-context reference. Code, packed contexts and per-instance predictions for every number in this paper will be released.
+Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor parallelism of two for the 14B full-context run), with a 4,096-token model window for compressed contexts and 32,768 tokens for the full-context reference. Code, packed contexts and per-instance predictions will be released.
 
 \section{Experimental Details}
 \label{app:setup}
@@ -374,7 +408,7 @@ Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor
 \paragraph{Models and decoding.} Qwen2.5-7B-Instruct, Qwen2.5-14B-Instruct \citep{qwen2025qwen25} and Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} in bfloat16, and Qwen2.5-32B-Instruct in its official AWQ 4-bit release (Appendix~\ref{sec:scale}), all with vLLM, LongBench's task prompts inside each model's chat template, greedy decoding and LongBench's per-task output lengths. Each model reads contexts packed with its own tokenizer: Llama-3.1 with the Llama tokenizer, and the 14B and 32B models with the Qwen tokenizer they share with the 7B model.
 
 \paragraph{Baselines.} All baselines fill the same slot under the same exact budget and tokenizer.
-\emph{BGE chunks}: the 64-token spans, ranked by their similarity to the question under BGE, each padded by $\pm$32 tokens, admitted in similarity order, skipping any that does not fit, and emitted in that order; this is the standard dense packing recipe.
+\emph{BGE chunks}: the 64-token spans, ranked by their similarity to the question under BGE, each padded by $\pm$32 tokens, admitted in similarity order, skipping any that does not fit, and emitted in that order; this is the standard dense packing recipe. It considers the top 64 spans, \spk{} the top 60.
 \emph{LLMLingua-2} \citep{pan2024llmlingua2} (\texttt{xlm-roberta-large-meetingbank}), asked to compress the context to the budget; its output is placed after the same prefix and truncated to $B$ downstream tokens if needed.
 \emph{Full context}: the whole context, middle-truncated to 30K tokens as in LongBench (a 32K window for all models), as a reference.
 Tables~\ref{tab:main} and~\ref{tab:trained} add published systems and trained compressors, each with its released code or checkpoint and official settings: LlamaIndex's sentence-window and auto-merging retrievers \citep{liu2022llamaindex} (official node parsers, default window 3 and hierarchy 2048/512/128, merge threshold 0.5, BGE-small retrieval), sentence-aligned chunks of up to 64 words ranked by BGE, Provence \citep{chirkova2025provence} applied to the top 60 BGE chunks, the extractive compressor of RECOMP \citep{xu2023recomp} (HotpotQA checkpoint), which ranks all sentences of the context by their similarity to the question and adds them in that order while they fit; EXIT \citep{hwang2025exit} (released Gemma-2B adapter, official prompt and 0.5 threshold), applied, like Provence, to the top BGE spans; CPC \citep{liskavets2025cpc} (released Mistral-7B compressor), which scores every sentence of the context and keeps the highest-scoring ones in document order; and LongLLMLingua \citep{jiang2024longllmlingua} with its recommended question-aware settings. For LongLLMLingua we use Llama-3.1-8B-Instruct as the compressor LM. We also apply two LangChain document transformers \citep{chase2022langchain} to the BGE chunks before packing: \texttt{LongContextReorder}, which moves the most relevant chunks to both ends of the context, and \texttt{EmbeddingsRedundantFilter} (default cosine threshold 0.95 on BGE-small embeddings), which drops a chunk that is nearly identical to a higher-ranked one. All of these are packed into the same exact budget; units are admitted in their own rank order while they fit.
@@ -422,7 +456,8 @@ Method & 1,024 & 2,048 & 1,024 & 2,048 \\
 \midrule
 BGE chunks & 36.58 & 37.44 & 36.81 & 40.15 \\
 Sentence chunks + BGE & 36.36 & 37.69 & 36.09 & 39.99 \\
-\spk{} (hybrid) & \textbf{38.03} & \textbf{38.45} & \textbf{38.36} & \textbf{40.98} \\
+\spk{} (BGE) & 36.76 & 37.63 & 36.56 & \textbf{41.49} \\
+\spk{} (hybrid) & \textbf{38.03} & \textbf{38.45} & \textbf{38.36} & 40.98 \\
 \midrule
 Full context (30K) & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \bottomrule
@@ -431,7 +466,7 @@ Full context (30K) & \multicolumn{2}{c}{36.44} & \multicolumn{2}{c}{38.16} \\
 \label{tab:infbench}
 \end{table}
 
-Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. With the hybrid ranker, \spk{} is the best method in all four model--budget settings, outperforms dense chunk packing by 0.83 to 1.55 points, although chunk packing duplicates only 8.0\% and 10.6\% of its context there at 1,024 and 2,048 tokens (Qwen tokenizer), and with only 1,024 tokens matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
+Table~\ref{tab:infbench} runs \spk{} unchanged on InfiniteBench's English novel QA and multiple-choice tasks \citep{zhang2024infinitebench}, whose contexts are about ten times longer than LongBench's. Chunk packing duplicates only 8.0\% and 10.6\% of its context there at 1,024 and 2,048 tokens (Qwen tokenizer), so merging has less to recover: with the same BGE-small ranking, the difference between \spk{} and chunk packing ranges from $-$0.25 to +1.34 points (+0.36 on average, 95\% CI [$-$0.89, 1.61]). With the hybrid ranker, the best on the development split, \spk{} is 0.83 to 1.55 points above BGE chunk packing (+1.21 on average, [$-$0.43, 2.81]), and with only 1,024 tokens it matches or exceeds the models reading 30K tokens of the book (38.03 vs.\ 36.44 for Qwen2.5-14B, 38.36 vs.\ 38.16 for Llama-3.1-8B).
 
 \subsection{Larger models}
 \label{sec:scale}
@@ -621,6 +656,53 @@ BGE + reranker & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 \end{table*}
 
 \paragraph{Rankers.} Table~\ref{tab:rankers} pairs \spk{} with five rankers. Even with a purely lexical ranker that uses no embeddings, \spk{} scores above dense BGE chunk packing on all three models (+1.01 pooled). Each stronger ranker raises F1 further on every model where it was run: ranker and packer contribute separately, and \spk{} turns a better ranking into a better context.
+
+\paragraph{Padding and units.}
+\label{app:when}
+Tables~\ref{tab:padfull} and~\ref{tab:unitfull} give all scores behind Table~\ref{tab:when}. Both were run again for this comparison; settings shared with Table~\ref{tab:main} differ from it by at most 0.04 F1. \emph{Sentence chunks} group consecutive sentences up to 64 words; BGE-small selects the top 100, the cross-encoder rescores them, and the top 60 are packed in rank order. \emph{Sentence chunks + merging} pads each chunk with whole neighbouring sentences, at most 16 words per side, merges ranges that touch or overlap and emits them in document order, so it changes padding, merging and order together. We added it after seeing the test results of plain sentence chunks. The radius was chosen on the development split with the reranker, two readers (Qwen2.5-7B and Llama-3.1-8B) and three budgets: relative to sentence chunks, radii of 0, 16 and 32 words changed F1 by $-$0.35 (95\% CI [$-$1.78, 1.08]), +0.20 ([$-$1.34, 1.71]) and $-$1.78 ([$-$3.36, $-$0.22]). Only radius 16 was then run on the test set, once. Its gain over plain sentence chunks there is +1.27 ([0.13, 2.40]) on Qwen2.5-7B and $-$0.15 ([$-$1.18, 0.88]) on Llama-3.1-8B. Moving from BGE-small to the reranker changes the lead of \spk{} by $-$1.70 F1 over sentence chunks ([$-$2.90, $-$0.49]), $-$0.65 over chunk packing ([$-$1.62, 0.34]) and $-$0.53 over non-overlapping chunks ([$-$1.67, 0.61]); this analysis is exploratory and not corrected for multiple comparisons.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\ifdim\width>\columnwidth\columnwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Qwen2.5-7B} & \multicolumn{2}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Padding / stride & Chunks & \spk{} & Chunks & \spk{} \\
+\midrule
+$\pm$16 / 64 & 39.29 & \textbf{40.15} & 38.88 & \textbf{40.99} \\
+$\pm$0 / 32 & 38.89 & \textbf{41.48} & 39.16 & \textbf{41.16} \\
+$\pm$8 / 32 & 39.68 & \textbf{40.99} & 39.11 & \textbf{41.35} \\
+$\pm$16 / 32 & 38.35 & \textbf{40.52} & 40.14 & \textbf{41.40} \\
+$\pm$32 / 32 (default) & 38.85 & \textbf{40.76} & 39.03 & \textbf{41.69} \\
+$\pm$64 / 32 & 36.40 & \textbf{40.78} & 38.33 & \textbf{41.96} \\
+\bottomrule
+\end{tabular}}
+\caption{Chunk packing and \spk{} at the same padding radius and stride (BGE-small, 1,024 tokens, macro F1). Bold: higher of the pair.}
+\label{tab:padfull}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Qwen2.5-7B} & \multicolumn{3}{c}{Llama-3.1-8B} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Reranker + & 512 & 1,024 & 2,048 & 512 & 1,024 & 2,048 \\
+\midrule
+Chunk packing & 37.19 & 41.59 & 43.48 & 38.29 & 42.21 & 43.72 \\
+Non-overlapping chunks & 39.31 & 43.12 & 43.90 & 40.40 & 42.73 & 44.34 \\
+\spk{} & 39.56 & 42.79 & 44.97 & 40.53 & 44.12 & 45.61 \\
+Sentence chunks & 40.49 & 43.76 & 45.12 & 41.41 & \textbf{45.24} & \textbf{46.35} \\
+Sentence chunks + merging & \textbf{41.23} & \textbf{45.54} & \textbf{46.42} & \textbf{41.75} & 44.96 & 45.85 \\
+\bottomrule
+\end{tabular}}
+\caption{Different units with the same reranker (macro F1). Bold: best in each column.}
+\label{tab:unitfull}
+\end{table*}
 
 \section{Mechanism Diagnostics}
 \label{app:mechanism}
