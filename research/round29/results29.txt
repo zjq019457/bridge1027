@@ -1,0 +1,16 @@
+bge 512 test_preds2/run7_q32/bge_chunk_budget=512_2wi F1 37.52 changed 8 max rise 0.42
+bge 512 test_preds/qwen14/bge_chunk_budget=512_2wikim F1 36.27 changed 8 max rise 0.44
+bge 512 test_preds/qwen/bge_chunk_budget=512_2wikimqa F1 33.05 changed 8 max rise 0.47
+bge 1024 round25/preds/g_phi/preds/bge_chunk_budget=10 F1 39.05 changed 2 max rise 0.12
+bge 1024 round25/preds/g_q7/preds/bge_chunk_budget=102 F1 38.85 changed 2 max rise 0.10
+bge 1024 round25/preds/x_q7/preds/bge_chunk_budget=102 F1 38.85 changed 2 max rise 0.10
+bge 1024 test_preds2/run2_qwen/bge_chunk_budget=1024_2 F1 42.55 changed 2 max rise 0.10
+bge 1024 test_preds2/run3_qwen/bge_chunk_budget=1024_2 F1 44.37 changed 2 max rise 0.13
+bge 1024 test_preds2/run7_q32/bge_chunk_budget=1024_2w F1 42.40 changed 2 max rise 0.12
+bge 1024 test_preds/qwen14/bge_chunk_budget=1024_2wiki F1 42.34 changed 2 max rise 0.10
+bge 1024 test_preds/qwen/bge_chunk_budget=1024_2wikimq F1 38.85 changed 2 max rise 0.10
+bge 2048 test_preds2/run7_q32/bge_chunk_budget=2048_2w F1 46.08 changed 4 max rise 0.32
+bge 2048 test_preds/qwen14/bge_chunk_budget=2048_2wiki F1 45.29 changed 4 max rise 0.29
+bge 2048 test_preds/qwen/bge_chunk_budget=2048_2wikimq F1 40.98 changed 4 max rise 0.32
+pad16_32 r=16 stride=32 B=1024: changed 6/1150 docs with >60 spans 1095
+pad8_32 r=8 stride=32 B=1024: changed 2/1150 docs with >60 spans 1095

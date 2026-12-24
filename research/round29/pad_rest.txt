@@ -1,0 +1,2 @@
+pad16_32 r=16 stride=32 B=1024: changed 6/1150 docs with >60 spans 1095
+pad8_32 r=8 stride=32 B=1024: changed 2/1150 docs with >60 spans 1095
