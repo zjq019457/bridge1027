@@ -10,3 +10,5 @@ print("shift:",ci(avg(lambda *c:f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","de
 print("shift per cell:",[round(float(mac(f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","dedup",*c)+S(*c))),2) for c in ALL])
 _x=avg(lambda *c:f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","dedup",*c)+S(*c))
 print("shift per task:",{t:round(float(_x[i].mean()),2) for t,i in zip(T,IX)})
+_n=[(float(d[i].mean())) for c in ALL for d in [f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","dedup",*c)+S(*c)] for i in IX]
+print("reader x budget x task cells with a negative shift:",sum(x<0 for x in _n),"/",len(_n))

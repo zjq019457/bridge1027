@@ -66,7 +66,7 @@ $B$ & Packer & Dup.\,$\downarrow$ & Sent.\,end\,$\uparrow$ & Tokens & Ans.\,cov.
  & \spk{} & \textbf{1.5} & \textbf{64.1} & 2,033 & \textbf{49.7} \\
 \bottomrule
 \end{tabular}}
-\caption{Where the budget goes (LongBench test, 1,150 instances, packed with the Qwen tokenizer; with the Llama tokenizer every column is within 0.6 points). BGE chunks and \spk{} use the same BGE-small ranking. Dup.: share of packed words that start an 8-word sequence already present earlier in the same context. Sent.\ end: share of packed pieces ending with sentence punctuation. Tokens: mean context length. Ans.\ cov.: share of instances whose normalised gold answer appears as an exact string in the context, which includes the question; searching the evidence alone, the gains are 4.5--4.7 points.}
+\caption{Where the budget goes (LongBench test, 1,150 instances, packed with the Qwen tokenizer; with the Llama tokenizer the percentages differ by at most 0.7 points). BGE chunks and \spk{} use the same BGE-small ranking. Dup.: share of packed words that start an 8-word sequence already present earlier in the same context. Sent.\ end: share of packed pieces ending with sentence punctuation. Tokens: mean context length. Ans.\ cov.: share of instances whose normalised gold answer appears as an exact string in the context, which includes the question; searching the evidence alone, the gains are 4.5--4.7 points.}
 \label{tab:diag}
 \end{table}
 
@@ -330,9 +330,35 @@ To find which operation produces the gain, we remove one at a time from \spk{} w
 
 \paragraph{When does merging help?} Table~\ref{tab:when}a varies the overlap, giving both packers the same ranking, padding and stride. \spk{} is ahead in all 12 padding--model settings, most of all at the widest padding. It is also less sensitive to this choice: at stride 32 its F1 varies by at most 0.96, against up to 3.28 for chunk packing.
 
-\paragraph{Packing interacts with the ranker.} With BGE-small, \spk{} leads sentence chunks by 0.90 F1 on average over two readers and three budgets. With the reranker the order reverses, and sentence chunks score 0.80 higher (Table~\ref{tab:when}b). Neither lead is large on its own, but the shift between them, 1.70 F1 (95\% CI [0.49, 2.90]), has the same direction for both readers, at every budget and on all six tasks. We found this in an exploratory analysis (Appendix~\ref{app:when}). A packer chosen under one ranker need not be the best under another. Merging also applies to sentence chunks: padding them with whole neighbouring sentences and merging the result gives the highest average in Table~\ref{tab:when}b, 3.21 F1 above chunk packing.
+\paragraph{Packing interacts with the ranker.} With BGE-small, \spk{} leads sentence chunks by 0.90 F1 on average over two readers and three budgets. With the reranker the order reverses, and sentence chunks score 0.80 higher (Table~\ref{tab:when}b). Neither lead is large on its own, but the shift between them, 1.70 F1 (95\% CI [0.49, 2.90]), is consistent across all six reader--budget combinations and, averaged over readers and budgets, across all six tasks. We found this in an exploratory analysis (Appendix~\ref{app:when}). A packer chosen under one ranker need not be the best under another. Merging also applies to sentence chunks: padding them with whole neighbouring sentences and merging the result gives the highest average in Table~\ref{tab:when}b, 3.21 F1 above chunk packing, although its gain over sentence chunks alone is small (0.56 F1) and inconclusive.
 
 \paragraph{More duplication, larger coverage gain.} We split the test instances into thirds by the duplication rate of their chunk-packed context (Appendix~\ref{app:mechanism}). At 512 and 1,024 tokens, \spk{} raises answer coverage by 5.7--8.1 points in the most redundant third and by 1.0--2.3 in the least redundant one. Appendices~\ref{app:ablation}--\ref{app:robust} give further ablations and robustness checks.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrccr}
+\toprule
+Answer in the evidence & Questions & Chunks & \spk{} & Contribution \\
+\midrule
+Only with \spk{} & 63 & 24.15 & 71.42 & +2.49 \\
+Only with chunk packing & 11 & 72.76 & 24.44 & $-$0.46 \\
+With both & 428 & 64.88 & 65.98 & +0.41 \\
+With neither & 648 & 26.11 & 26.92 & +0.44 \\
+\midrule
+All & 1,150 & & & +2.88 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{F1 by whether the gold answer appears in the evidence (BGE-small, 1,024 tokens, mean of Qwen2.5-7B, 14B and 32B). Chunks and \spk{}: mean F1 of the questions in each row. Contribution: the row's share of the macro F1 gain.}
+\label{tab:covchange}
+\end{table}
+
+\paragraph{Covering the answer pays off.} Table~\ref{tab:covchange} groups the test questions by whether the gold answer appears in the evidence that each packer selects. \spk{} brings the answer in for 63 questions and loses it for 11. On the 63, F1 rises from 24.15 to 71.42; on the 11, it falls by about as much. Together these 74 questions, 6\% of the test set, account for 70\% of the net gain, and the rest comes from small changes on the other questions.
+
+One of the 63 asks where the composer of \emph{Gretchen am Spinnrade} died. Both contexts hold 1,022 tokens. Chunk packing includes the opening of the article about the song three times and never reaches the composer's death. Qwen2.5-7B then answers with the place where someone else in the context died, and the 32B model replies that the passages do not say; only the 14B model names Vienna, without support in its context. \spk{} keeps one copy and has room for ``Schubert died in Vienna, aged 31, on 19 November 1828'', and all three models answer correctly.
 
 \subsection{Generality and cost}
 \label{sec:general}
@@ -406,7 +432,7 @@ Emission & document order, blank-line separated \\
 \label{tab:impl}
 \end{table}
 
-Table~\ref{tab:impl} lists the implementation constants. The regex tokenizer keeps runs of the letters A--Z and a--z and digits, and single punctuation marks. Rebuilding a passage from these tokens therefore normalises whitespace and the spacing around punctuation, and drops other word characters, mainly underscores and accented letters (``Na\"ive'' becomes ``Na ve''): 0.13\% of the non-space characters of the test contexts. The wording is otherwise unchanged. Chunk packing, with every ranker, uses the same step, so the paired comparisons are not affected; sentence chunks and the RAG pipelines, with and without \spk{} packing, use the original text. Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor parallelism of two for the 14B full-context run), with a 4,096-token model window for compressed contexts and 32,768 tokens for the full-context reference. Code, packed contexts and per-instance predictions will be released.
+Table~\ref{tab:impl} lists the implementation constants. The regex tokenizer keeps runs of the letters A--Z and a--z and digits, and single punctuation marks. Rebuilding a passage from these tokens therefore normalises whitespace and the spacing around punctuation, and drops other word characters, mainly underscores and accented letters (``Na\"ive'' becomes ``Na ve''): 0.13\% of the non-space characters of the test contexts. The wording is otherwise unchanged. Chunk packing, with every ranker, uses the same preprocessing as \spk{} in our paired comparisons; sentence chunks and the RAG pipelines, with and without \spk{} packing, use the original text. Inference used vLLM 0.7.3 with bfloat16 weights on NVIDIA A100-40GB GPUs (tensor parallelism of two for the 14B full-context run), with a 4,096-token model window for compressed contexts and 32,768 tokens for the full-context reference. Code, packed contexts and per-instance predictions will be released.
 
 \section{Experimental Details}
 \label{app:setup}
@@ -697,7 +723,7 @@ BGE + reranker & \spk{} & 42.79 & 44.13 & 46.43 & 47.32 \\
 
 \paragraph{Padding and units.}
 \label{app:when}
-Tables~\ref{tab:padfull} and~\ref{tab:unitfull} give all scores behind Table~\ref{tab:when}. Both were run again for this comparison; settings shared with Table~\ref{tab:main} differ from it by at most 0.04 F1. \emph{Sentence chunks} group consecutive sentences up to 64 words; BGE-small selects the top 100, the cross-encoder rescores them, and the top 60 are packed in rank order. \emph{Sentence chunks + merging} pads each chunk with whole neighbouring sentences, at most 16 words per side, merges ranges that touch or overlap and emits them in document order, so it changes padding, merging and order together. We added it after seeing the test results of plain sentence chunks. The radius was chosen on the development split with the reranker, two readers (Qwen2.5-7B and Llama-3.1-8B) and three budgets: relative to sentence chunks, radii of 0, 16 and 32 words changed F1 by $-$0.35 (95\% CI [$-$1.78, 1.08]), +0.20 ([$-$1.34, 1.71]) and $-$1.78 ([$-$3.36, $-$0.22]). Only radius 16 was then run on the test set, once. On the test set it is 1.36 F1 above \spk{} on overlapping spans (95\% CI [0.45, 2.25]), averaged over models and budgets. Its gain over plain sentence chunks there is +1.27 ([0.13, 2.40]) on Qwen2.5-7B and $-$0.15 ([$-$1.18, 0.88]) on Llama-3.1-8B. Moving from BGE-small to the reranker changes the lead of \spk{} by $-$1.70 F1 over sentence chunks ([$-$2.90, $-$0.49]), $-$0.65 over chunk packing ([$-$1.62, 0.34]) and $-$0.53 over non-overlapping chunks ([$-$1.67, 0.61]); this analysis is exploratory and not corrected for multiple comparisons. Averaged over the two readers and three budgets, \spk{} leads sentence chunks by 0.90 with BGE-small ([$-$0.21, 2.04]) and trails them by 0.80 with the reranker ([$-$0.25, 1.85]), where it is 0.63 above non-overlapping chunks ([$-$0.40, 1.68]); none of these three differences is significant, nor is the average gain of \emph{Sentence chunks + merging} over plain sentence chunks (0.56, [$-$0.28, 1.41]).
+Tables~\ref{tab:padfull} and~\ref{tab:unitfull} give all scores behind Table~\ref{tab:when}. Both were run again for this comparison; settings shared with Table~\ref{tab:main} differ from it by at most 0.04 F1. \emph{Sentence chunks} group consecutive sentences up to 64 words; BGE-small selects the top 100, the cross-encoder rescores them, and the top 60 are packed in rank order. \emph{Sentence chunks + merging} pads each chunk with whole neighbouring sentences, at most 16 words per side, merges ranges that touch or overlap and emits them in document order, so it changes padding, merging and order together. We added it after seeing the test results of plain sentence chunks. The radius was chosen on the development split with the reranker, two readers (Qwen2.5-7B and Llama-3.1-8B) and three budgets: relative to sentence chunks, radii of 0, 16 and 32 words changed F1 by $-$0.35 (95\% CI [$-$1.78, 1.08]), +0.20 ([$-$1.34, 1.71]) and $-$1.78 ([$-$3.36, $-$0.22]). Only radius 16 was then run on the test set, once. On the test set it is 1.36 F1 above \spk{} on overlapping spans (95\% CI [0.45, 2.25]), averaged over models and budgets. Its gain over plain sentence chunks there is +1.27 ([0.13, 2.40]) on Qwen2.5-7B and $-$0.15 ([$-$1.18, 0.88]) on Llama-3.1-8B. Moving from BGE-small to the reranker changes the lead of \spk{} by $-$1.70 F1 over sentence chunks ([$-$2.90, $-$0.49]), $-$0.65 over chunk packing ([$-$1.62, 0.34]) and $-$0.53 over non-overlapping chunks ([$-$1.67, 0.61]); this analysis is exploratory and not corrected for multiple comparisons. The shift towards sentence chunks appears in 23 of the 36 individual reader--budget--task cells. Averaged over the two readers and three budgets, \spk{} leads sentence chunks by 0.90 with BGE-small ([$-$0.21, 2.04]) and trails them by 0.80 with the reranker ([$-$0.25, 1.85]), where it is 0.63 above non-overlapping chunks ([$-$0.40, 1.68]); none of these three differences is significant, nor is the average gain of \emph{Sentence chunks + merging} over plain sentence chunks (0.56, [$-$0.28, 1.41]).
 
 \begin{table}[t]
 \centering
@@ -770,7 +796,7 @@ $B$ & Packer & Ans.\ cov. & Dup.\ (\%) & Sent.\ end (\%) & Tokens \\
  & \spk{} (BGE) & \textbf{49.7} & 1.5 & 64.1 & 2,033 \\
 \bottomrule
 \end{tabular}}
-\caption{Context diagnostics on the test set (Qwen tokenizer; ablation rows: hybrid ranker). Ans.\ cov.: share of instances whose gold answer appears in the packed context. Dup.: share of packed words that start an 8-word sequence already present. Sent.\ end: share of packed pieces that end at a sentence boundary. With the Llama tokenizer all values are within 0.6 points.}
+\caption{Context diagnostics on the test set (Qwen tokenizer; ablation rows: hybrid ranker). Ans.\ cov.: share of instances whose gold answer appears in the packed context. Dup.: share of packed words that start an 8-word sequence already present. Sent.\ end: share of packed pieces that end at a sentence boundary. With the Llama tokenizer the percentages differ by at most 0.9 points.}
 \label{tab:mechanism}
 \end{table*}
 
