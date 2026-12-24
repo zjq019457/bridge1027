@@ -17,9 +17,10 @@ def ci(x):
     b=sum(x[i][d].mean(1) for i,d in zip(IX,DR))/len(IX); lo,hi=np.percentile(b,[2.5,97.5]); return f"{mac(x):+.2f} [{lo:+.2f}, {hi:+.2f}]"
 def f(rk,m,mod,B):
     old={"q7":"qwen","llama":"llama"}[mod]
+    if m=="sentm16": return v(f"round28/test_{mod}/preds/rr_sentm16_budget={B}.preds.jsonl")
     if rk=="rr": return v(f"round28/{mod}/preds/"+{"chunk":f"rr_bge_chunk_budget={B}{TS}","dedup":f"rr_lex_rep_seed_mode=1_sent=1_budget={B}{TS}","non":f"rr_nonoverlap_budget={B}","sent":f"rr_sent_budget={B}"}[m]+".preds.jsonl")
     if m=="non": return v(f"round25/preds/g_{mod}/preds/nonoverlap_budget={B}{TS}.preds.jsonl")
-    if m=="sent": assert (mod,B)==("llama",1024); return v("test_preds2/run2_llama/sentchunk_budget=1024.preds.jsonl")
+    if m=="sent": return v(f"round28/test_{mod}/preds/sentchunk_budget={B}.preds.jsonl")
     return v(f"test_preds/{old}/"+{"chunk":"bge_chunk","dedup":"lex_rep_seed_mode=1_sent=1"}[m]+f"_budget={B}{TS}.preds.jsonl")
 ALL=[(m,B) for m in ("q7","llama") for B in BS]
 def avg(g,cells=ALL): return np.mean([g(*c) for c in cells],0)
@@ -30,16 +31,17 @@ def block(name,m,cells):
     if len(cells)>1:
         for nm,cs in [("q7",[c for c in cells if c[0]=="q7"]),("llama",[c for c in cells if c[0]=="llama"]),("all",cells)]:
             a=avg(lambda *c:f("bge","dedup",*c)-f("bge",m,*c),cs); b=avg(lambda *c:f("rr","dedup",*c)-f("rr",m,*c),cs); print(f"  mean {nm}: {ci(a)} | {ci(b)} | {ci(b-a)}")
-block("standard chunks","chunk",ALL); block("non-overlapping","non",ALL); block("sentence chunks (only stored cell)","sent",[("llama",1024)])
-print("\n## sentence chunks, all six cells, point estimates only (BGE values from the paper's main table)")
-P={("q7",512):(35.64,35.74),("q7",1024):(40.76,38.55),("q7",2048):(43.14,42.46),("llama",512):(36.16,35.73),("llama",1024):(41.67,39.98),("llama",2048):(43.58,43.11)}
-z=[]
-for c,(d,s) in P.items():
-    a=d-s; b=mac(f("rr","dedup",*c)-f("rr","sent",*c)); z.append((a,b,b-a)); print(f"  {c[0]:5s} {c[1]:5d}: {a:+.2f} | {b:+.2f} | {b-a:+.2f}")
-print("  mean %+.2f | %+.2f | %+.2f"%tuple(np.mean(z,0)))
+block("standard chunks","chunk",ALL); block("non-overlapping","non",ALL); block("sentence chunks","sent",ALL)
+for B in BS: print(f"  B={B}, two readers: interaction",ci(avg(lambda *c:f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","dedup",*c)+f("bge","sent",*c),[("q7",B),("llama",B)])))
+old=v("test_preds2/run2_llama/sentchunk_budget=1024.preds.jsonl"); new=f("bge","sent","llama",1024); print("  llama 1024 rerun vs stored: %.2f %.2f, identical scores %.1f%%"%(mac(new),mac(old),100*np.mean(new==old)))
+print("  interaction with the stored llama 1024 cell instead:",ci(avg(lambda *c:f("rr","dedup",*c)-f("rr","sent",*c)-f("bge","dedup",*c)+(old if c==("llama",1024) else f("bge","sent",*c)))))
+print("\n## pre-registered: reranked sentence chunks + merging (padding 16)")
+for m in ("sent","dedup","chunk","non"):
+    print(f"  sentm16 - {m}:",*(f"{c[0]} {c[1]} {mac(f('rr','sentm16',*c)):.2f} {ci(f('rr','sentm16',*c)-f('rr',m,*c))} |" for c in ALL))
+    for nm,cs in (("q7",ALL[:3]),("llama",ALL[3:]),("all",ALL)): print("     mean",nm,ci(avg(lambda *c:f("rr","sentm16",*c)-f("rr",m,*c),cs)))
+x=avg(lambda *c:f("rr","sentm16",*c)-f("rr","sent",*c)); print("  per task, sentm16 - sent:",{t:round(float(x[i].mean()),2) for t,i in zip(T,IX)})
 print("\n## ranker upgrade (reranker - BGE-small) per packer, six cells")
-for m in ("chunk","dedup","non"): print(f"  {m:6s}",ci(avg(lambda *c:f("rr",m,*c)-f("bge",m,*c))))
-print("  sent @ llama 1024",ci(f("rr","sent","llama",1024)-f("bge","sent","llama",1024)),"| dedup same cell",ci(f("rr","dedup","llama",1024)-f("bge","dedup","llama",1024)))
+for m in ("chunk","dedup","non","sent"): print(f"  {m:6s}",ci(avg(lambda *c:f("rr",m,*c)-f("bge",m,*c))))
 print("\n## under the reranker, six cells")
 for a,b in (("sent","chunk"),("sent","non"),("non","chunk"),("dedup","chunk"),("dedup","non"),("dedup","sent")): print(f"  {a} - {b}:",ci(avg(lambda *c:f("rr",a,*c)-f("rr",b,*c))), "wins",sum(mac(f("rr",a,*c)-f("rr",b,*c))>0 for c in ALL),"/6")
 print("\n## padding sweep, 1,024 tokens, two readers averaged")
