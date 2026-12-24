@@ -1,0 +1,3 @@
+512 with question: chunks 30.43 dedup 34.35 gain +3.91 | evidence only: chunks 28.52 dedup 33.22 gain +4.70
+1024 with question: chunks 39.04 dedup 43.22 gain +4.17 | evidence only: chunks 38.17 dedup 42.70 gain +4.52
+2048 with question: chunks 44.96 dedup 49.65 gain +4.70 | evidence only: chunks 44.43 dedup 49.13 gain +4.70

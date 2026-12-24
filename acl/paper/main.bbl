@@ -26,7 +26,7 @@ Yushi Bai, Shangqing Tu, Jiajie Zhang, Hao Peng, Xiaozhi Wang, Xin Lv, Shulin
 \newblock {LongBench} v2: Towards deeper understanding and reasoning on
   realistic long-context multitasks.
 \newblock In \emph{Proceedings of the 63rd Annual Meeting of the Association
-  for Computational Linguistics (Volume 1: Long Papers)}.
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 3639--3664.
 
 \bibitem[{Bala(2026)}]{bala2026recall}
 Ananto~Nayan Bala. 2026.
@@ -68,7 +68,8 @@ Xin Cheng, Xun Wang, Xingxing Zhang, Tao Ge, Si-Qing Chen, Furu Wei, Huishuai
   Zhang, and Dongyan Zhao. 2024.
 \newblock {xRAG}: Extreme context compression for retrieval-augmented
   generation with one token.
-\newblock In \emph{Advances in Neural Information Processing Systems}.
+\newblock In \emph{Advances in Neural Information Processing Systems}, pages
+  109487--109516.
 
 \bibitem[{Chirkova et~al.(2025)Chirkova, Formal, Nikoulina, and
   Clinchant}]{chirkova2025provence}
@@ -104,7 +105,7 @@ Andr{\'e}~V. Duarte, Jo{\~a}o Marques, Miguel Gra{\c{c}}a, Miguel Freire, Lei
   Li, and Arlindo~L. Oliveira. 2024.
 \newblock {LumberChunker}: Long-form narrative document segmentation.
 \newblock In \emph{Findings of the Association for Computational Linguistics:
-  EMNLP 2024}.
+  EMNLP 2024}, pages 6473--6486.
 
 \bibitem[{Efron and Tibshirani(1993)}]{efron1993bootstrap}
 Bradley Efron and Robert~J. Tibshirani. 1993.
@@ -256,7 +257,7 @@ Zhuowan Li, Cheng Li, Mingyang Zhang, Qiaozhu Mei, and Michael Bendersky.
 \newblock Retrieval augmented generation or long-context {LLMs}? {A}
   comprehensive study and hybrid approach.
 \newblock In \emph{Proceedings of the 2024 Conference on Empirical Methods in
-  Natural Language Processing: Industry Track}.
+  Natural Language Processing: Industry Track}, pages 881--893.
 
 \bibitem[{Lim et~al.(2025)Lim, Li, Kim, Ji, Kim, Choi, Lim, Park, and
   Wang}]{lim2025macrag}
@@ -308,7 +309,7 @@ Zirui Liu, Jiayi Yuan, Hongye Jin, Shaochen Zhong, Zhaozhuo Xu, Vladimir
   Braverman, Beidi Chen, and Xia Hu. 2024{\natexlab{b}}.
 \newblock {KIVI}: A tuning-free asymmetric 2bit quantization for {KV} cache.
 \newblock In \emph{Proceedings of the 41st International Conference on Machine
-  Learning}.
+  Learning}, pages 32332--32344.
 
 \bibitem[{Louis et~al.(2025)Louis, D{\'e}jean, and Clinchant}]{louis2025pisco}
 Maxime Louis, Herv{\'e} D{\'e}jean, and St{\'e}phane Clinchant. 2025.
@@ -458,8 +459,8 @@ Wenhan Xiong, Xiang~Lorraine Li, Srinivasan Iyer, Jingfei Du, Patrick Lewis,
 
 \bibitem[{Xu et~al.(2024)Xu, Shi, and Choi}]{xu2023recomp}
 Fangyuan Xu, Weijia Shi, and Eunsol Choi. 2024.
-\newblock {RECOMP}: Improving retrieval-augmented {LMs} with compression and
-  selective augmentation.
+\newblock {RECOMP}: Improving retrieval-augmented {LMs} with context
+  compression and selective augmentation.
 \newblock In \emph{The Twelfth International Conference on Learning
   Representations}.
 
@@ -476,8 +477,8 @@ Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William Cohen, Ruslan
   and Chen}]{yen2025helmet}
 Howard Yen, Tianyu Gao, Minmin Hou, Ke~Ding, Daniel Fleischer, Peter Izsak,
   Moshe Wasserblat, and Danqi Chen. 2025.
-\newblock {HELMET}: How to evaluate long-context language models effectively
-  and thoroughly.
+\newblock {HELMET}: How to evaluate long-context models effectively and
+  thoroughly.
 \newblock In \emph{The Thirteenth International Conference on Learning
   Representations}.
 

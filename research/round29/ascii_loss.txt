@@ -1,0 +1,8 @@
+2wikimqa dropped 0.226% of non-space characters
+hotpotqa dropped 0.095% of non-space characters
+multifieldqa_en dropped 0.703% of non-space characters
+musique dropped 0.111% of non-space characters
+narrativeqa dropped 0.030% of non-space characters
+qasper dropped 0.089% of non-space characters
+all 0.133%; contexts with any drop 895/1150; instances with a gold answer containing a dropped character 43/1150
+[('_', 14451), ('é', 4454), ('á', 1437), ('ó', 1076), ('í', 972), ('ü', 864), ('ö', 784), ('ا', 759), ('ä', 655), ('è', 645), ('ç', 482), ('а', 464), ('ل', 464), ('ā', 437), ('ō', 416)]
